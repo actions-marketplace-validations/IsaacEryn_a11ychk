@@ -4,6 +4,8 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getRuleEntry,
+  normalizeKwcagMatrix,
+  normalizeReviewRows,
   type EvaluationScope,
   type Impact,
   type ReportMeta,
@@ -100,10 +102,12 @@ export async function loadReport(locale: string, id: string, token: string | und
   //   3) 로그인 사용자 (RLS — 소유자/관리자, 편집 가능)
   let db: SupabaseClient;
   let canEdit = false; // 판정 기입·보고서 정보 편집 가능 여부 (토큰 접근은 읽기 전용)
+  let viaPdfToken = false; // PDF 렌더용 단기 토큰 접근 — 소유자가 고른 표시 표준을 주소로 받아 쓴다
   let sessionUserId: string | null = null; // 세션 접근 시 열람자 id — 관리자 열람 감사 기록용
   // 열람자의 우선 표준 설정 — 세션 접근에서만 조회 가능 (토큰 접근은 locale 폴백)
   let preferredStandard: "wcag" | "kwcag" | null = null;
   if (token && verifyReportToken(id, token)) {
+    viaPdfToken = true;
     db = createAdminClient();
   } else if (token && (await matchesShareToken(id, token))) {
     db = createAdminClient();
@@ -138,7 +142,10 @@ export async function loadReport(locale: string, id: string, token: string | und
     }).catch(() => {});
   }
 
-  const summary = scan.summary as ScanSummary;
+  // 2026-10 이전 요약은 옛 a11ychk 번호를 키로 저장돼 있다. 슬러그·공식 순서로 맞춰
+  // 아래 모든 소비처(매트릭스·인증 요약·진행률·CSV와 같은 계산)가 슬러그를 키로 쓰게 한다
+  const storedSummary = scan.summary as ScanSummary;
+  const summary: ScanSummary = { ...storedSummary, kwcagMatrix: normalizeKwcagMatrix(storedSummary.kwcagMatrix) };
   const scope = (scan.scope ?? null) as EvaluationScope | null;
   const meta = (scan.report_meta ?? null) as ReportMeta | null;
 
@@ -166,7 +173,7 @@ export async function loadReport(locale: string, id: string, token: string | und
   }
   const wcagReviews = new Map<string, ReviewValue>();
   const kwcagReviews = new Map<string, ReviewValue>();
-  for (const r of reviewRows ?? []) {
+  for (const r of normalizeReviewRows(reviewRows)) {
     const target = r.standard === "wcag" ? wcagReviews : kwcagReviews;
     const pages = Array.isArray(r.pages) ? (r.pages as string[]) : undefined;
     const pageOutcomes =
@@ -230,5 +237,5 @@ export async function loadReport(locale: string, id: string, token: string | und
     }
   }
 
-  return { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, preferredStandard };
+  return { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, viaPdfToken, preferredStandard };
 }

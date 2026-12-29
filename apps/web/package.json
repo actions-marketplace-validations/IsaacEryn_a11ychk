@@ -11,11 +11,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run -c vitest.e2e.config.ts",
+    "test:chromium": "vitest run -c vitest.chromium.config.ts",
     "test:routes": "node scripts/check-routes.mjs",
     "test:i18n": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@a11ychk/core": "*",
+    "@fontsource/hahmlet": "^5.3.0",
     "@sparticuz/chromium": "^138.0.0",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.0",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aggregateScan } from "../src/report/aggregate";
+import { KWCAG_ITEMS } from "../src/catalog/kwcag";
 import type { PageScanResult } from "../src/types";
 
 function page(partial: Partial<PageScanResult>): PageScanResult {
@@ -76,7 +77,7 @@ describe("aggregateScan", () => {
     expect(s.wcagMatrix.some((r) => r.outcome === "failed")).toBe(false);
     expect(s.scores?.combined.failed).toBe(0);
     // KWCAG 축도 region(6.4.1)을 fail로 잡지 않는다 (축 간 일치)
-    expect(s.kwcagMatrix.find((r) => r.itemId === "6.4.1")?.status).not.toBe("fail");
+    expect(s.kwcagMatrix.find((r) => r.itemId === "skip-repeated-blocks")?.status).not.toBe("fail");
     // 별도 권고 목록에 담긴다
     expect(s.bestPractice).toEqual([{ ruleId: "region", count: 1 }]);
   });
@@ -124,21 +125,31 @@ describe("aggregateScan", () => {
       "4.10.0",
     );
     expect(s.complianceRate).toBe(0);
-    const row = s.kwcagMatrix.find((r) => r.itemId === "5.1.1");
+    const row = s.kwcagMatrix.find((r) => r.itemId === "alternative-text");
     expect(row?.status).toBe("fail");
     expect(row?.violationCount).toBe(1);
     expect(row?.ruleIds).toContain("image-alt");
   });
 
+  it("매트릭스는 슬러그 키·공식 순서다", () => {
+    const s = aggregateScan([page({})], "4.10.0");
+    expect(s.kwcagMatrix.map((r) => r.itemId)).toEqual(KWCAG_ITEMS.map((i) => i.slug));
+    expect(s.kwcagMatrix.slice(0, 3).map((r) => r.itemId)).toEqual([
+      "alternative-text",
+      "captions-for-multimedia",
+      "table-structure",
+    ]);
+  });
+
   it("완전 수동 항목은 manual 상태", () => {
     const s = aggregateScan([page({})], "4.10.0");
-    const auth = s.kwcagMatrix.find((r) => r.itemId === "7.4.3"); // 접근 가능한 인증
+    const auth = s.kwcagMatrix.find((r) => r.itemId === "accessible-authentication"); // 접근 가능한 인증
     expect(auth?.status).toBe("manual");
   });
 
   it("full 커버 항목이 통과하면 pass 상태", () => {
     const s = aggregateScan([page({ passes: ["html-has-lang"] })], "4.10.0");
-    const lang = s.kwcagMatrix.find((r) => r.itemId === "7.1.1");
+    const lang = s.kwcagMatrix.find((r) => r.itemId === "language-of-page");
     expect(lang?.status).toBe("pass");
   });
 });
@@ -237,7 +248,7 @@ describe("WCAG 2.2 SC 매트릭스 (WCAG-EM)", () => {
     expect(s.wcagMatrix.find((r) => r.scId === "1.2.1")?.outcome).toBe("notPresent");
     expect(s.wcagMatrix.find((r) => r.scId === "1.2.5")?.outcome).toBe("notPresent");
     // 5.2.1(자막 제공)은 1.2.1~1.2.3 대응 → 해당 없음
-    expect(s.kwcagMatrix.find((r) => r.itemId === "5.2.1")?.status).toBe("not-applicable");
+    expect(s.kwcagMatrix.find((r) => r.itemId === "captions-for-multimedia")?.status).toBe("not-applicable");
     // 자동 점수: 3.1.1 통과 + 1.2.x 5건 해당없음 = 6건 충족
     expect(s.scores?.automated.passed).toBe(6);
   });
@@ -259,7 +270,7 @@ describe("WCAG 2.2 SC 매트릭스 (WCAG-EM)", () => {
       ],
       "4.10.0",
     );
-    const row = s.kwcagMatrix.find((r) => r.itemId === "8.1.1");
+    const row = s.kwcagMatrix.find((r) => r.itemId === "valid-markup");
     expect(row?.status).toBe("fail");
     expect(row?.ruleIds).toContain("a11ychk:markup-validity");
   });
@@ -270,7 +281,7 @@ describe("WCAG 2.2 SC 매트릭스 (WCAG-EM)", () => {
       "4.10.0",
     );
     // autoCoverage가 full이므로 자동 통과가 곧 pass
-    expect(s.kwcagMatrix.find((r) => r.itemId === "8.1.1")?.status).toBe("pass");
+    expect(s.kwcagMatrix.find((r) => r.itemId === "valid-markup")?.status).toBe("pass");
   });
 
   it("sample 요약을 전달하면 summary.sample에 포함", () => {
@@ -286,5 +297,46 @@ describe("WCAG 2.2 SC 매트릭스 (WCAG-EM)", () => {
     });
     expect(s.sample?.structuredCount).toBe(5);
     expect(s.sample?.technologies).toContain("HTML");
+  });
+});
+
+describe("WCAG 2.2 매핑 — 폐기된 4.1.1은 세지 않고, duplicate-id-aria는 4.1.2로 센다", () => {
+  const violation = (ruleId: string, tags: string[]) => ({
+    ruleId,
+    impact: "critical" as const,
+    tags,
+    helpUrl: "",
+    nodes: [{ selector: "#a", html: "<div id=a>", failureSummary: "" }],
+  });
+
+  it("duplicate-id-aria만 실패하면 WCAG 매트릭스 4.1.2가 실패하고 4.1.1 행은 없다", () => {
+    const s = aggregateScan([page({ violations: [violation("duplicate-id-aria", ["wcag2a", "wcag412"])] })], "4.12.0");
+    const row = s.wcagMatrix?.find((r) => r.scId === "4.1.2");
+    expect(row?.outcome).toBe("failed");
+    expect(row?.ruleIds).toEqual(["duplicate-id-aria"]);
+    expect(s.wcagMatrix?.some((r) => r.scId === "4.1.1")).toBe(false);
+    // KWCAG 쪽은 예전 그대로 — 마크업 오류 방지(valid-markup) 위반
+    const kw = s.kwcagMatrix.find((r) => r.itemId === "valid-markup");
+    expect(kw?.status).toBe("fail");
+    expect(kw?.ruleIds).toEqual(["duplicate-id-aria"]);
+    expect(s.bestPractice).toBeUndefined();
+  });
+
+  it("4.1.1만 걸린 규칙(마크업 오류·문서 id 중복·조작 요소 id 중복)은 어떤 WCAG 행에도 들어가지 않고 KWCAG는 그대로 실패", () => {
+    for (const [ruleId, tags] of [
+      ["a11ychk:markup-validity", []],
+      ["a11ychk:duplicate-id", []],
+      ["duplicate-id-active", ["wcag2a-obsolete", "wcag411", "deprecated"]],
+      // 카탈로그에 없는 규칙이 axe 태그로 4.1.1만 달고 와도 같다
+      ["duplicate-id", ["wcag2a-obsolete", "wcag411"]],
+    ] as const) {
+      const s = aggregateScan([page({ violations: [violation(ruleId, [...tags])] })], "4.12.0");
+      expect(s.wcagMatrix?.filter((r) => r.ruleIds.includes(ruleId))).toEqual([]);
+      if (ruleId !== "duplicate-id") {
+        expect(s.kwcagMatrix.find((r) => r.itemId === "valid-markup")?.status).toBe("fail");
+      }
+      // 저장되는 권고 목록은 바뀌지 않는다(한국어 출력은 이 규칙을 위반으로 보인다)
+      expect(s.bestPractice).toBeUndefined();
+    }
   });
 });

@@ -55,8 +55,8 @@
       "aria": "Service notice",
       "moreAria": "Read the full notice: {title}"
     },
-    "seoTitle": "Web Accessibility Checker — WCAG 2.2 AA & KWCAG 2.2 | A11y Check",
-    "seoDescription": "Automated web accessibility testing against WCAG 2.2 AA and KWCAG 2.2, Korea's national accessibility guidelines. Scan a site from one URL and get a report with remediation guidance."
+    "seoTitle": "Web Accessibility Checker — WCAG 2.2 & KWCAG 2.2 | A11y Check",
+    "seoDescription": "Automated web accessibility testing for WCAG 2.2 AA and KWCAG 2.2, Korea's national guidelines. Scan a site from one URL and get a report with fixes."
   },
   "landing": {
     "heroEyebrow": "WCAG 2.2 AA and KWCAG 2.2 in one report",
@@ -69,7 +69,7 @@
     "featuresTitle": "From audit to remediation, in one place",
     "features": {
       "autoTitle": "Automated audits",
-      "autoDesc": "The axe-core engine collects representative pages and checks 106 rules automatically.",
+      "autoDesc": "Collects representative pages and checks them automatically with axe-core and custom rules (a catalog of {rules} rules).",
       "kwcagTitle": "WCAG + KWCAG mapping",
       "kwcagDesc": "See WCAG 2.2 and all 33 KWCAG 2.2 checkpoints together in one report.",
       "reportTitle": "Reports & PDF export",
@@ -83,14 +83,14 @@
     "how2Title": "Automated audit",
     "how2Desc": "A headless browser opens each page and audits it against WCAG · KWCAG.",
     "how3Title": "Get the report",
-    "how3Desc": "Compliance rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
+    "how3Desc": "Automated pass rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find part of all accessibility issues. A11y Check states its limits clearly and guides you through the checks that require a human.",
     "openSourceTitle": "Built in the open on GitHub",
     "openSourceDesc": "The audit engine and rule catalog are developed on GitHub. Contributions to the guides are welcome.",
     "demo": {
       "title": "Web Accessibility Audit Report",
-      "rate": "% automated compliance",
+      "rate": "% automated pass rate",
       "critical": "Critical",
       "serious": "Serious",
       "moderate": "Moderate",
@@ -109,7 +109,7 @@
       "loadingNote": "Analysing the page — this takes about 10–30 seconds.",
       "notSaved": "The result screen is not saved and cannot be viewed again. Only the checked domain and summary figures are collected for service statistics.",
       "cachedNote": "This page was checked recently, so we showed the result instantly.",
-      "rateLabel": "Automated compliance",
+      "rateLabel": "Automated pass rate",
       "impact": {
         "critical": "Critical",
         "serious": "Serious",
@@ -117,9 +117,10 @@
         "minor": "Minor"
       },
       "noViolations": "No violations found by automated checks. (Automated tools cover only part of the criteria — manual review is recommended.)",
-      "nodeCount": "{count} elements",
+      "nodeCount": "{count}{count, plural, one { element} other { elements}}",
       "moreNodes": "Locations of the remaining {count} are available after sign-up",
       "guideToggle": "How to fix",
+      "advisoryNote": "Best-practice advisories ({count}) are left out of the score and the list above because they don't map to a WCAG success criterion. Sign up to see them in the full report.",
       "lockedTitle": "Go deeper with a free account",
       "lockedFeatures": "Site-wide scans · KWCAG 33-item matrix · manual review workflow · certification readiness · PDF/CSV export · scheduled scans",
       "signupCta": "Start free",
@@ -143,7 +144,7 @@
         },
         "forms": {
           "title": "Forms & labels",
-          "desc": "Label association, error messaging, autocomplete"
+          "desc": "Label association and autocomplete checked automatically; error messaging as a manual check"
         },
         "keyboard": {
           "title": "Keyboard & focus",
@@ -151,7 +152,7 @@
         },
         "structure": {
           "title": "Structure & landmarks",
-          "desc": "Heading hierarchy, landmarks, tables, reading order"
+          "desc": "Headings, landmarks and tables checked automatically; reading order as a manual check"
         },
         "links": {
           "title": "Link text",
@@ -171,13 +172,13 @@
         },
         "wcag22": {
           "title": "WCAG 2.2 additions",
-          "desc": "Target size (24px), focus not obscured, and more"
+          "desc": "Target size (24px) checked automatically; focus not obscured and redundant entry as manual checks"
         }
       },
-      "caption": "106 automated rules detect 30 of the 55 WCAG 2.2 A/AA success criteria (54.5%). Our manual review workflow guides you through the rest — no automated tool alone can guarantee conformance."
+      "caption": "Our catalog of {rules} rules links automated rules to {automated} of the {total} WCAG 2.2 A/AA success criteria ({pct}%). Our manual review workflow guides you through the rest — no automated tool alone can guarantee conformance."
     },
-    "seoTitle": "Web Accessibility Checker — WCAG 2.2 AA & KWCAG 2.2 | A11y Check",
-    "seoDescription": "Free web accessibility checker. Enter one URL to crawl representative pages and audit them against WCAG 2.2 AA and KWCAG 2.2 (Korea's 33 accessibility checkpoints), with remediation guidance for every finding. Try a single page without signing in.",
+    "seoTitle": "Web Accessibility Checker — WCAG 2.2 & KWCAG 2.2 | A11y Check",
+    "seoDescription": "Free web accessibility checker. Audit pages from one URL against WCAG 2.2 AA and KWCAG 2.2, Korea's 33 checkpoints, with remediation for every finding.",
     "heroH1": "Web Accessibility Checker",
     "faq": {
       "title": "Frequently asked questions",
@@ -203,7 +204,9 @@
           "a": "If your service is used in South Korea, KWCAG 2.2 is the standard local assessments and certification use. Much of it overlaps with WCAG 2.2, but the wording, grouping, and a few requirements differ. Running both together is the cheapest way to avoid a surprise late in the process."
         }
       ]
-    }
+    },
+    "directoryPrefix": "Results from sites that opted in to public listing are collected in one place.",
+    "directoryLink": "See audited sites"
   },
   "login": {
     "title": "Sign in",
@@ -260,7 +263,8 @@
       "errInvalidCode": "Invalid code. Try again with the latest code from your app.",
       "errGeneric": "Something went wrong. Refresh and try again."
     },
-    "metaDescription": "Sign in to A11y Check with Google, GitHub, or email."
+    "metaDescription": "Sign in to A11y Check with Google, GitHub, or email.",
+    "deletedNotice": "Your account and all audit records have been deleted. Thank you for using A11y Check."
   },
   "scanPage": {
     "title": "Run Audit",
@@ -353,7 +357,7 @@
       "robots-blocked": {
         "label": "Blocked by robots.txt",
         "desc": "The site's robots.txt disallows our audit bot. A11y Check respects robots.txt, so automated audits will not run in this state.",
-        "solution": "If you manage the site, add an allow rule for a11ychk-bot (guide #1 below). Otherwise, audit with the Chrome extension."
+        "solution": "If you manage the site, add an a11ychk-bot allow rule to robots.txt (guide step 1 below), or verify domain ownership and enter the pages to audit by hand (owners can audit regardless of robots.txt). If you don't manage the site, use the Chrome extension."
       },
       "ua-blocked": {
         "label": "Bot User-Agent blocked",
@@ -455,13 +459,15 @@
       "verifyTitle": "How to verify ownership",
       "verifyFailed": "Verification failed. DNS/deploy changes can take a few minutes.",
       "verifySuccess": "Domain ownership verified!",
-      "badgeTitle": "Accessibility badge (latest compliance rate)",
-      "badgeAlt": "A11y Check accessibility compliance rate",
+      "badgeTitle": "Accessibility badge (latest automated pass rate)",
+      "badgeAlt": "A11y Check automated pass rate",
       "autoScanOn": "Scheduled audit on",
       "autoScanEnable": "Enable scheduled audit",
       "autoScanDisable": "Disable scheduled audit",
-      "trendTitle": "Compliance trend",
-      "trendLabel": "Compliance trend for {host}",
+      "autoScanPaused": "Scheduled audit paused · verify ownership",
+      "autoScanNeedsVerify": "Verify ownership to enable scheduled audits",
+      "trendTitle": "Pass rate trend",
+      "trendLabel": "Pass rate trend for {host}",
       "notifyDisable": "Turn off alerts",
       "notifyEnable": "Turn on alerts",
       "listedOn": "Publicly listed",
@@ -512,12 +518,12 @@
       "scheduleWeekly": "Weekly",
       "scheduleMonthly": "Monthly",
       "apply": "Apply",
-      "scheduleExplain": "Scheduled scans run automatically around 3 AM KST each day, checking only domains whose interval has elapsed. A specific time of day is not configurable.",
+      "scheduleExplain": "Scheduled scans run automatically around 3 AM KST each day, checking only domains whose interval has elapsed. A specific time of day is not configurable. Each account gets one domain scanned per day, so if several domains have scheduled scans on, they take turns, starting with the one furthest past its due date.",
       "publicLabel": "Public report",
       "publicOff": "Not public",
       "publicLatest": "Latest scan (auto)",
       "publicPickReport": "Pick a specific report",
-      "publicHintOn": "Listed in the public directory; the badge links to this report.",
+      "publicHintOn": "Public listing is on and the badge is linked. If the pass rate meets the directory threshold, the badge opens the site summary in the directory; otherwise it opens this report.",
       "publicHintOff": "Private — the badge image works, but no link or directory listing. Switching to private also invalidates existing public links.",
       "settingSaved": "Saved",
       "settingFailed": "Could not save. Please try again.",
@@ -533,7 +539,7 @@
       "rulesAdd": "Add",
       "rulesRemove": "Remove",
       "rulesRemoveAria": "Stop excluding {rule}",
-      "rulesNote": "Use exclusions carefully — hiding real violations makes the compliance rate diverge from reality. Up to 20 rules.",
+      "rulesNote": "Use exclusions carefully — hiding real violations makes the pass rate diverge from reality. Up to 20 rules.",
       "excludeTitle": "Scheduled-scan excluded pages",
       "excludeHint": "URLs/paths to drop from scheduled (auto) scan samples. One per line. Use an exact address, or end with * or / (e.g. /admin/*, /tag/) to exclude a whole subtree. Up to 30.",
       "settingsToggle": "Manage settings (schedule, exclusions, rules)"
@@ -554,7 +560,7 @@
     "overview": {
       "title": "Domain overview",
       "desc": "Latest result for each domain you have scanned.",
-      "rate": "Compliance",
+      "rate": "Pass rate",
       "nodes": "{n} violating elements",
       "lastScan": "Last scan {date}",
       "autoOn": "Scheduled scans on",
@@ -565,7 +571,7 @@
       "step1": "Run your first scan",
       "step1Desc": "Enter a site URL and representative pages are collected and scanned automatically.",
       "step2": "Read the report",
-      "step2Desc": "Review the compliance rate and per-violation remediation guides.",
+      "step2Desc": "Review the pass rate and per-violation remediation guides.",
       "step3": "Verify domain ownership",
       "step3Desc": "Verifying in the domain section below raises your per-scan page limit.",
       "step4": "Enable scheduled scans",
@@ -611,27 +617,31 @@
       "engine": "Engine"
     },
     "score": {
-      "title": "Automated compliance rate",
+      "title": "Automated pass rate",
       "desc": "Share of automatically checkable rules that passed. This measures automated coverage, not overall accessibility.",
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}"
     },
     "scores": {
-      "combined": "Combined compliance",
+      "combined": "Combined pass rate",
       "combinedDesc": "Final rate integrating automated checks and reviewer judgments.",
       "automated": "Automated",
       "automatedDesc": "Automatically determined by axe, custom rules, and site-level checks.",
       "manual": "Manual review",
       "manualDesc": "Judgments entered by the reviewer after manual inspection.",
       "coverage": "{evaluated}/{total} criteria judged",
+      "combinedCoverage": "Results for {evaluated}/{total} success criteria (automated checks and reviewer judgments combined)",
+      "combinedCoverageShort": "{evaluated}/{total} criteria with results",
+      "partialNote": "{remaining} success criteria have no result from either automated checks or reviewer judgments and are not included in this pass rate. A high pass rate does not mean conformance.",
+      "partialNoteAction": "You can judge the remaining criteria in the manual review items below.",
       "passFail": "Pass {passed} · Fail {failed}",
       "noManual": "No judgments entered",
       "legend": "Combined uses the reviewer's judgment for each criterion when present, otherwise the automated result.",
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}",
-      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG success criterion and are not reflected in the compliance rate. They are labeled ‘best practice’ in the details below."
+      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG 2.2 success criterion and are not reflected in the pass rate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. They are labeled ‘best practice’ in the details below."
     },
     "impact": {
       "title": "Violations by severity",
@@ -723,6 +733,7 @@
       "scopeTitle": "Evaluation scope (WCAG-EM 2.0 Step 1)",
       "target": "Target conformance level",
       "baseline": "Accessibility support baseline",
+      "browserLocale": "Browser language",
       "notes": "Notes",
       "sampleTitle": "Exploration & representative sample (Steps 2–3)",
       "technologies": "Technologies relied upon",
@@ -773,7 +784,7 @@
       },
       "new22": "New in 2.2",
       "colPageRate": "Page rate",
-      "certNote": "Page rate is the share of scanned pages with no violations for the item. Korean accessibility certification requires ≥95% per item; the figures here are page-level approximations from automated checks and may differ from the element-level calculation used in audits.",
+      "certNote": "Page rate is the share of scanned pages with no violations for the item. Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The figures here come from automated checks and are not an audit result. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only.",
       "derivedBadge": "Derived from WCAG",
       "derivedNote": "Items without a direct judgment derive from the corresponding WCAG criteria (any failure fails the item; a pass requires all criteria judged)."
     },
@@ -784,25 +795,25 @@
       "kwcag": "KWCAG",
       "level": "Level",
       "bp": "Best practice",
-      "nodes": "{count} elements",
+      "nodes": "{count}{count, plural, one { element} other { elements}}",
       "guideTitle": "How to fix",
       "exampleTitle": "Where it occurs",
       "pageLabel": "Page",
       "selectorLabel": "Selector",
       "axeHelp": "axe-core rule docs",
-      "affectedPages": "{count} affected page(s)",
+      "affectedPages": "{count}{count, plural, one { affected page} other { affected pages}}",
       "diagLabel": "Automated diagnosis (axe)",
       "moreExamples": "Show {count} more examples",
       "newWindow": "(new window)"
     },
     "manual": {
       "title": "Checkpoints requiring manual testing",
-      "desc": "Items automated tools cannot fully judge, listed by WCAG 2.2 success criteria (A/AA). Testing guidance comes from the corresponding KWCAG 2.2 items.",
+      "desc": "Items automated tools cannot fully judge, listed by WCAG 2.2 success criteria (A/AA), with testing guidance for each.",
       "howToTest": "How to test",
       "levelAria": "Level",
       "kwcagRef": "KWCAG mapping",
-      "noGuideTitle": "Also verify (no KWCAG guide)",
-      "noGuideDesc": "Success criteria without a KWCAG guide. Verify alongside automated results using the W3C Understanding documents.",
+      "noGuideTitle": "Also verify (no testing guidance here)",
+      "noGuideDesc": "Success criteria without testing guidance here. Verify them alongside the automated results using the W3C Understanding documents.",
       "understanding": "Understanding",
       "kwcagOnlyTitle": "KWCAG-specific items"
     },
@@ -825,8 +836,8 @@
     "print": "Print",
     "generatedBy": "Generated by A11y Check (a11ychk.com).",
     "inline": {
-      "fixSummary": "How to fix ({count} rules)",
-      "reviewSummary": "How to verify ({count} rules)",
+      "fixSummary": "How to fix ({count}{count, plural, one { rule} other { rules}})",
+      "reviewSummary": "How to verify ({count}{count, plural, one { rule} other { rules}})",
       "manualSummary": "How to test",
       "reviewIntro": "Automated tooling could not judge these rules. Verify them using the guidance below, then record your outcome via 'Review'.",
       "manualFallback": "This success criterion is not covered by automated testing. See the W3C Understanding document for testing guidance.",
@@ -853,7 +864,7 @@
     "compare": {
       "title": "Change since previous audit",
       "desc": "Compared with the audit on {date}. See the effect of your remediation work.",
-      "rate": "Compliance change",
+      "rate": "Pass rate change",
       "nodes": "Violating elements",
       "resolved": "Rules resolved",
       "new": "New violations",
@@ -876,7 +887,7 @@
     "priority": {
       "title": "Top fixes",
       "desc": "Highest-impact violations by severity and scale. Fixing them in this order yields the biggest improvement.",
-      "stats": "{nodes} elements · {pages} pages affected"
+      "stats": "{nodes}{nodes, plural, one { element} other { elements}} · {pages}{pages, plural, one { page} other { pages}} affected"
     },
     "downloadAiFix": "AI fix request (.md)",
     "downloadAiFixJson": ".json",
@@ -906,10 +917,12 @@
       "menu": "Export",
       "csvFindings": "Violations CSV (Excel)",
       "csvKwcag": "KWCAG matrix CSV (Excel)",
+      "csvWcag": "WCAG success criteria matrix CSV (Excel)",
       "aiFixJson": "AI fix request (.json)",
       "reportToolV2": "WCAG-EM Report Tool (JSON · 2.0)",
       "descCsvFindings": "Full list of violating elements — triage in a spreadsheet",
       "descCsvKwcag": "Per-checkpoint KWCAG summary table",
+      "descCsvWcag": "Per-criterion WCAG 2.2 summary: automated result and reviewer judgement",
       "descAiFix": "Fix-request document to paste into AI coding tools",
       "descAiFixJson": "Machine-readable JSON of the fix request",
       "descEarl": "W3C EARL format — exchange results with other tools",
@@ -932,7 +945,7 @@
       "evaluated": "average over {evaluated} of 33 checkpoints with evidence",
       "belowTitle": "Checkpoints under 95% ({count}) — remediation priority",
       "belowChip": "{id} {title} · {rate}%",
-      "note": "An approximation of the expert-review pass threshold used by Korea's web accessibility quality certification (average compliance of the 33 checkpoints ≥95%; 85–95% triggers a second review), based on automated results and reviewer judgments. Checkpoints without evidence are excluded, and certification uses element-level scoring that may differ. Certification also includes a separate user evaluation (100% task success across disability types)."
+      "note": "Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The average across checkpoints is used for the second-review criterion (an average across all checkpoints of 85% or higher and under 95%). The figure above is the average of per-checkpoint page rates from automated checks and reviewer judgments; it is not an audit result. Checkpoints without evidence are left out of the average. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only. Certification also includes a separate user evaluation (100% task success across all disability types)."
     },
     "savePublic": "Save as public view",
     "savePublicHint": "Applies the current display mode to visitors via the share link and badge.",
@@ -998,7 +1011,7 @@
       "colDate": "Date",
       "colStatus": "Status",
       "colResult": "Result",
-      "complianceShort": "Compliance {rate}%"
+      "complianceShort": "Automated pass rate {rate}%"
     },
     "referral": {
       "title": "Level up",
@@ -1043,6 +1056,7 @@
     "tier": {
       "title": "My usage",
       "invitedBonus": "Invited-signup perk · +1 daily scan",
+      "contractUntil": "Organization contract · until {date}",
       "free": "Free",
       "plus1": "Plus 1",
       "plus2": "Plus 2",
@@ -1054,7 +1068,82 @@
       "extLabel": "Extension scans",
       "extValue": "{limit}/day",
       "pageLabel": "Pages per scan",
-      "pageValue": "up to {limit}"
+      "pageValue": "up to {limit}",
+      "subscriptionNext": "Subscribed · next payment {date}",
+      "subscriptionEnding": "Cancellation scheduled · until {date}",
+      "subscriptionPastDue": "Payment failed · check Billing",
+      "manageBilling": "Billing",
+      "subscriptionUntil": "Subscribed · until {date}",
+      "subscriptionFailed": "Payment failed",
+      "utcDate": "{date} (UTC)"
+    },
+    "account": {
+      "title": "Delete account",
+      "desc": "Deleting your account also deletes the data you have in this service.",
+      "open": "Show deletion steps",
+      "deleted": "Deleted: your account and profile, registered domains with their verification, public listing and badges, all audits, reports and reviewer judgments, inquiries, and scan presets",
+      "subscription": "Any active subscription ends immediately when you delete your account.",
+      "kept": "Kept: security sign-in records (email, IP, browser details) are deleted automatically 90 days after they were recorded. If you joined through an invitation, the referral record keeps a hash that can only confirm whether an email matches, the sign-up IP (deleted after 90 days) and the referral status. Internal audit records such as admins viewing your reports or acting on your account (including site addresses) are retained for security. Invitations you sent are deleted with your account. Billing records (subscriptions, payments and consents) are kept as the law requires, with your user information removed. For international payments, Polar, the merchant of record, keeps its own customer and payment records.",
+      "irreversible": "Deleted accounts and reports cannot be restored. Download any reports you need as PDF or CSV first.",
+      "confirmLabel": "Confirmation",
+      "confirmHint": "To continue, type {phrase} exactly.",
+      "submit": "Permanently delete account",
+      "submitting": "Deleting…",
+      "error": {
+        "mismatch": "The confirmation text does not match.",
+        "admin": "Admin accounts cannot be deleted. Remove admin rights first, then try again.",
+        "active": "An audit is in progress. Try again after it finishes.",
+        "failed": "Could not delete the account. Try again later or contact us.",
+        "billingCancelFailed": "We could not cancel your international (Polar) subscription, so your account was not deleted. Please try again shortly, and contact us if this keeps happening."
+      }
+    },
+    "integrations": {
+      "title": "Integration keys",
+      "cardBody": "Issue and revoke keys that let external apps such as Jira request scans on your account.",
+      "manageLink": "Manage integration keys",
+      "backToMypage": "Back to My page",
+      "intro": "An external app holding an integration key can request web page scans under your account and fetch the results. Scans created with a key count toward your scan quota.",
+      "docsLink": "Integration API docs",
+      "issue": {
+        "title": "Issue a new key",
+        "nameLabel": "Key name",
+        "nameHint": "Use a name that tells you where the key is used, e.g. Jira integration. Up to 60 characters.",
+        "submit": "Issue",
+        "pending": "Issuing…",
+        "issuedTitle": "Key “{name}” issued",
+        "issuedBody": "This key is shown only once. Copy it into your external app now. If you lose it, revoke it and issue a new one.",
+        "keyLabel": "Issued key",
+        "copy": "Copy key",
+        "copied": "Key copied.",
+        "copyFailed": "Could not copy. Select the key and copy it manually.",
+        "error": {
+          "invalid": "Enter a key name between 1 and 60 characters.",
+          "limit": "You can have up to {max} active keys. Revoke a key you no longer use, then try again.",
+          "failed": "Could not issue the key. Please try again shortly."
+        }
+      },
+      "list": {
+        "title": "Your keys",
+        "empty": "You have not issued any keys yet.",
+        "colName": "Name",
+        "colPrefix": "Key prefix",
+        "colCreated": "Issued",
+        "colLastUsed": "Last used",
+        "colStatus": "Status",
+        "never": "Never used",
+        "active": "Active",
+        "revokedOn": "Revoked ({date})",
+        "revoke": "Revoke",
+        "revokeLabel": "Revoke key “{name}”",
+        "revokePending": "Revoking…",
+        "revokeConfirm": "Revoke key “{name}”? Apps using this key will be disconnected immediately. This cannot be undone.",
+        "cancel": "Cancel",
+        "revoked": "Key “{name}” revoked.",
+        "error": {
+          "invalid": "This key was already revoked or could not be found.",
+          "failed": "Could not revoke the key. Please try again shortly."
+        }
+      }
     }
   },
   "inquiries": {
@@ -1125,6 +1214,7 @@
         "manual": "Manual",
         "auto": "Auto",
         "scheduled": "Scheduled",
+        "extension": "Extension",
         "teaser": "Teaser"
       },
       "teaserUser": "Anonymous",
@@ -1146,13 +1236,6 @@
       "searchUrl": "Search URL",
       "searchNick": "Search nickname",
       "allMembers": "All (members)"
-    },
-    "plansControl": {
-      "active": "Plans active",
-      "inactive": "Plans inactive",
-      "hint": "While inactive, all users run on the free tier's limits and sample size. Activating makes assigned plans take effect.",
-      "start": "Activate plans",
-      "stop": "Deactivate plans"
     },
     "users": {
       "title": "User management",
@@ -1188,11 +1271,6 @@
       "resetPending": "Resetting…",
       "resetDone": "{scope} quota has been reset",
       "resetFailed": "Reset failed. Please try again.",
-      "plansInactive": "Plan enforcement is off, so the plan assignments below have no effect — every user gets the free limit.",
-      "plansInactiveLink": "Turn on enforcement in operations settings",
-      "bulkPlanLabel": "Assign plan to all users",
-      "bulkApply": "Apply to all",
-      "bulkHint": "Applies the selected plan to every user. Per-user custom limits are cleared. (Group management for future monetization)",
       "searchLabel": "Search nickname",
       "searchApply": "Search",
       "noResults": "No matching users.",
@@ -1205,6 +1283,14 @@
       "earned": {
         "plus1": "Plus 1 earned",
         "plus2": "Plus 2 earned"
+      },
+      "grantsLabel": "Grants",
+      "grantSource": {
+        "free": "Base",
+        "earned": "Referral reward",
+        "admin": "Admin grant",
+        "contract": "Organization contract",
+        "subscription": "Subscription"
       },
       "email": {
         "toggle": "Send email",
@@ -1263,7 +1349,8 @@
       "settings": "Settings",
       "logs": "Logs",
       "referrals": "Referrals",
-      "teaser": "Teaser"
+      "teaser": "Teaser",
+      "billing": "Billing"
     },
     "dashboard": {
       "goDetail": "Details →",
@@ -1272,9 +1359,7 @@
       "empty": "Nothing to show."
     },
     "settings": {
-      "title": "Settings",
-      "bulkPagesLabel": "Bulk set page limit for all users",
-      "bulkPagesHint": "Sets the base page limit for every user (doubled for verified domains, max {max} pages). Apply with an empty value to revert to plan/default limits."
+      "title": "Settings"
     },
     "logs": {
       "title": "Logs",
@@ -1310,7 +1395,17 @@
         "scan_admin_retry": "Retry failed scan",
         "report_view": "View user report",
         "announcement_publish": "Publish notice",
-        "announcement_clear": "Remove notice banner"
+        "announcement_clear": "Remove notice banner",
+        "billing_contract_create": "Contract created",
+        "billing_contract_update": "Contract updated",
+        "billing_contract_extend": "Contract end date changed",
+        "billing_contract_end": "Contract ended",
+        "billing_price_create": "Price added",
+        "billing_price_deactivate": "Price deactivated",
+        "billing_cycle_run": "Billing cron run manually",
+        "billing_pull_due": "Test due date pulled forward",
+        "billing_mor_reconcile_run": "MoR reconcile run manually",
+        "billing_mor_sync": "Polar subscription synced"
       },
       "detailActive": "enforcement on",
       "detailInactive": "enforcement off",
@@ -1400,7 +1495,8 @@
       "title": "Scheduled jobs",
       "jobs": {
         "scheduled-scans": "Scheduled scans & cleanup (daily)",
-        "repo-stats": "Repo stats collection (daily)"
+        "repo-stats": "Repo stats collection (daily)",
+        "billing": "Billing renewals & dunning (daily)"
       },
       "ok": "OK",
       "fail": "Failed",
@@ -1453,7 +1549,7 @@
       "colRate": "Rate",
       "colViolations": "Violations",
       "colLocale": "Locale",
-      "violationsCell": "{rules} rules · {nodes} elements"
+      "violationsCell": "{rules}{rules, plural, one { rule} other { rules}} · {nodes}{nodes, plural, one { element} other { elements}}"
     },
     "announcement": {
       "title": "Service notices",
@@ -1477,6 +1573,360 @@
       "until": "Banner ends: {date}",
       "untilNone": "No end date"
     },
+    "billing": {
+      "title": "Billing & contracts",
+      "intro": "Subscriptions and organization contracts. To add a contract, find the user on the Users page and open their details.",
+      "migrationMissing": "Apply migration 0041 to see this page.",
+      "empty": "No subscriptions match these filters.",
+      "filters": {
+        "status": "Status",
+        "provider": "Payment method",
+        "all": "All",
+        "apply": "Apply"
+      },
+      "status": {
+        "active": "Active",
+        "past_due": "Past due",
+        "ended": "Ended",
+        "expired": "Expired"
+      },
+      "provider": {
+        "toss": "Card subscription",
+        "mor": "International payment",
+        "manual": "Organization contract"
+      },
+      "cols": {
+        "user": "User",
+        "plan": "Plan",
+        "provider": "Payment method",
+        "status": "Status",
+        "period": "Period",
+        "org": "Organization"
+      },
+      "testBadge": "Test",
+      "noNickname": "(no nickname)",
+      "deletedUser": "(deleted user)",
+      "detail": {
+        "back": "Back to list",
+        "user": "User",
+        "plan": "Plan",
+        "provider": "Payment method",
+        "externalId": "Polar subscription id",
+        "externalCustomerId": "Polar customer id",
+        "externalUpdatedAt": "Last Polar change applied",
+        "status": "Status",
+        "period": "Period",
+        "amount": "Contract amount",
+        "amountMor": "Subscription amount (taxes excluded)",
+        "endedReason": "End reason",
+        "createdAt": "Created",
+        "nonManual": "Managing card and international subscriptions (canceling and so on) is on the way. For now you can only view their payments.",
+        "morNote": "Cancel or refund international (Polar) subscriptions in the Polar dashboard. Webhooks and the billing cron reconcile bring the result to this page. Admin refunds are coming later."
+      },
+      "endedReason": {
+        "user_canceled": "Canceled by user",
+        "payment_failed": "Payment failed",
+        "admin": "Ended by admin",
+        "refunded": "Refunded",
+        "contract_expired": "Contract expired"
+      },
+      "contract": {
+        "createToggle": "Add organization contract",
+        "plan": "Plan",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "periodHint": "Applies from 00:00 on the start date to 23:59 on the end date (Korea time).",
+        "amount": "Contract amount (KRW)",
+        "amountHint": "Including VAT. For records only; no payment is made.",
+        "orgName": "Organization",
+        "contractRef": "Contract number",
+        "memo": "Memo",
+        "memoHint": "Don't enter personal data such as resident registration numbers or personal phone numbers.",
+        "optional": "(optional)",
+        "paidDate": "Payment confirmed",
+        "taxInvoiceDate": "Tax invoice issued",
+        "create": "Add contract",
+        "creating": "Adding…",
+        "created": "Contract added",
+        "editTitle": "Contract details",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "endDateTitle": "Change end date",
+        "endDateSubmit": "Change end date",
+        "endDateSaved": "End date changed",
+        "endTitle": "End contract now",
+        "endHint": "Ending removes this user's contract limits immediately.",
+        "endConfirm": "End this contract now",
+        "endSubmit": "End contract",
+        "ended": "Contract ended",
+        "errors": {
+          "invalid": "Please check the values.",
+          "period": "The end date must be on or after the start date.",
+          "hasActive": "This user already has an active subscription or contract.",
+          "notFound": "Contract not found.",
+          "notManual": "Only organization contracts can be changed here.",
+          "ended": "This contract has already ended.",
+          "migrationMissing": "Apply migration 0041, then try again.",
+          "userNotFound": "User not found.",
+          "failed": "Couldn't save. Please try again shortly."
+        }
+      },
+      "subnav": {
+        "label": "Billing sections",
+        "list": "List",
+        "prices": "Prices",
+        "tools": "Test tools"
+      },
+      "prices": {
+        "title": "Price list",
+        "intro": "Selling prices for subscriptions. Korean (ko) pricing shows Toss prices in KRW, and international (en) pricing shows Polar (merchant of record) prices in USD. Price rows are never edited or deleted. To change an amount, deactivate the old price and add a new one. There is only one active price per plan, provider, interval and mode.",
+        "deactivateNote": "A deactivated price can no longer start new payments. Existing subscribers keep renewing at the amount they subscribed with.",
+        "empty": "No prices yet.",
+        "cols": {
+          "plan": "Plan",
+          "interval": "Interval",
+          "amount": "Amount",
+          "mode": "Mode",
+          "status": "Status",
+          "createdAt": "Created",
+          "actions": "Actions",
+          "provider": "Provider",
+          "currency": "Currency",
+          "externalId": "Polar product ID"
+        },
+        "intervals": {
+          "month": "Monthly",
+          "year": "Yearly"
+        },
+        "modes": {
+          "test": "Test",
+          "live": "Live"
+        },
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "deactivate": "Deactivate",
+        "deactivating": "Working…",
+        "deactivated": "Deactivated",
+        "addTitle": "Add a price",
+        "addIntro": "Prices are entered only on this screen and never stored in the repository. The provider sets the currency: KRW for Toss, USD for Polar.",
+        "plan": "Plan",
+        "interval": "Interval",
+        "amount": "Amount (KRW)",
+        "amountHint": "In won, including VAT; not stored in the repository. Whole numbers from {min, number} to {max, number}.",
+        "mode": "Mode",
+        "modeHint": "Test prices apply in test mode; live prices apply in off and live mode.",
+        "activeLabel": "Activate when added",
+        "activeHint": "Each plan, provider, interval and mode has only one active price (the provider sets the currency). If one exists, deactivate it first.",
+        "create": "Add price",
+        "creating": "Adding…",
+        "created": "Price added",
+        "errors": {
+          "invalid": "Please check the values.",
+          "activeExists": "There is already an active price for this plan, provider, interval and mode. Deactivate it first.",
+          "notFound": "Price not found or already inactive.",
+          "migrationMissing": "Apply migration 0041, then try again.",
+          "failed": "Couldn't complete that. Please try again shortly.",
+          "externalExists": "This Polar product ID is already linked to another price. Create a new product in Polar and enter its ID."
+        },
+        "provider": "Provider",
+        "providers": {
+          "toss": "Toss (KRW, Korea)",
+          "mor": "Polar (USD, international merchant of record)"
+        },
+        "providerNames": {
+          "toss": "Toss",
+          "mor": "Polar",
+          "manual": "Manual"
+        },
+        "providerHint": "Toss prices appear on the Korean pricing page, Polar prices on the English one.",
+        "amountUsd": "Amount (USD, in dollars)",
+        "amountUsdHint": "Enter the amount in dollars before tax, with up to two decimal places. It is saved in cents and not stored in the repository. From {min, number} to {max, number} dollars, and it must match the Polar product price or checkout will not open.",
+        "externalPriceId": "Polar product ID",
+        "externalPriceIdHint": "The product ID (UUID) shown in the Polar dashboard. A product ID can be linked to only one price.",
+        "noExternalId": "None"
+      },
+      "tools": {
+        "title": "Test tools",
+        "stateTitle": "Billing setup",
+        "mode": "Billing mode",
+        "modes": {
+          "off": "off (billing disabled)",
+          "test": "test (test payments)",
+          "live": "live (real payments)"
+        },
+        "tossKeys": "Toss keys",
+        "encKey": "Billing-key encryption key",
+        "polarKeys": "Polar keys",
+        "yes": "Configured",
+        "no": "Not configured",
+        "stateHint": "Shows only whether the environment variables match the mode. Key values are never displayed. In off mode, keys show as not configured even if they exist.",
+        "cycleTitle": "Run billing cron now",
+        "cycleHint": {
+          "off": "Billing mode is off, so this can't run. Check that the BILLING_MODE environment variable is test or live and that the Toss secret key prefix (test_/live_) matches that mode, then redeploy.",
+          "test": "Runs the daily billing cron (10:00 Korea time) once, now. It handles test subscriptions: renewal charges, retries for past-due payments, cancellation and non-payment endings, and upcoming-charge emails.",
+          "live": "Runs the daily billing cron (10:00 Korea time) once, now. Real charges go out for live subscriptions that are due."
+        },
+        "morTitle": "Reconcile MoR (Polar) now",
+        "morHint": {
+          "off": "Billing mode is off, so this cannot run.",
+          "noKeys": "Polar keys (POLAR_ACCESS_TOKEN and POLAR_WEBHOOK_SECRET) are not set, so this cannot run.",
+          "on": "Runs only the international (Polar) step of the billing cron now. It re-reads subscriptions whose period has ended or that are past due, settles payments whose outcome has been unknown for over an hour from Polar, closes expired checkout attempts and reports automatic refunds left pending without a Polar id. It does not charge anyone."
+        },
+        "morRun": "Reconcile MoR now",
+        "morRan": "MoR reconcile finished ({candidates} subscriptions checked)",
+        "morRanIssues": "MoR reconcile finished with issues ({candidates} subscriptions checked, {errors} failures{review, plural, =0 {} other {, # need review}}{morHalted, plural, =0 {} other {, halted by a Polar token or permission problem}}). Please check the error log.",
+        "morErrors": {
+          "off": "Billing mode is off.",
+          "notConfigured": "Polar keys are not set.",
+          "failed": "This could not be completed. Please check the error log."
+        },
+        "run": "Run billing cron now",
+        "running": "Running…",
+        "runConfirm": "I understand real charges will go out for due live subscriptions",
+        "ran": "Billing cron ran ({candidates} candidate subscriptions)",
+        "summaryLabel": "Result (counts)",
+        "summary": {
+          "reconciled_paid": "Confirmed paid by reconciliation",
+          "reconciled_failed": "Confirmed failed by reconciliation",
+          "reconciled_unresolved": "Still unresolved after reconciliation",
+          "reconciled_review": "Paid per reconciliation, needs review",
+          "candidates": "Candidate subscriptions",
+          "errors": "Errors",
+          "deferred": "Deferred (out of time)",
+          "none": "Nothing to do",
+          "remind": "Upcoming-charge notices sent",
+          "remind_skipped": "Upcoming-charge notices skipped",
+          "charge_paid": "Renewal charges succeeded",
+          "charge_failed": "Renewal charges failed",
+          "charge_pending": "Renewal charges with unknown result",
+          "charge_skipped": "Renewal charges skipped",
+          "charge_incident": "Renewal charges hit a setup incident",
+          "charge_halted": "Renewal charges halted",
+          "charge_refunded": "Renewal charges auto-canceled (no period to grant)",
+          "charge_review": "Renewal charges needing review",
+          "retry_paid": "Retries succeeded",
+          "retry_failed": "Retries failed",
+          "retry_pending": "Retries with unknown result",
+          "retry_skipped": "Retries skipped",
+          "retry_incident": "Retries hit a setup incident",
+          "retry_halted": "Retries halted",
+          "retry_refunded": "Retries auto-canceled (no period to grant)",
+          "retry_review": "Retries needing review",
+          "halt_skipped": "Charges deferred by a halt",
+          "end_canceled": "Ended after scheduled cancellation",
+          "end_unpaid": "Ended for non-payment",
+          "held": "Ending held (unresolved payment)",
+          "changed": "Skipped (changed meanwhile)",
+          "halted": "Charging halted",
+          "mor_candidates": "MoR subscriptions to reconcile",
+          "mor_synced": "MoR subscriptions matched to Polar",
+          "mor_refunded": "MoR subscriptions revoked and refunded automatically (no period to grant)",
+          "mor_review": "MoR needs operator review",
+          "mor_failed": "MoR reconcile failures",
+          "mor_ended": "MoR subscriptions ended (not found at Polar)",
+          "mor_changed": "MoR skipped (changed before it was settled)",
+          "mor_deferred": "MoR deferred (out of time)",
+          "mor_expired": "Expired MoR checkout attempts closed",
+          "mor_stale_refunds": "Automatic refunds pending without a Polar id",
+          "mor_halted": "MoR reconcile halted (Polar token or permission)",
+          "mor_payments_synced": "MoR payments settled from Polar",
+          "mor_payments_failed": "MoR payments marked failed (not found at Polar)"
+        },
+        "subsTitle": "Test subscriptions",
+        "subsIntro": "Only test (livemode=false) card subscriptions are listed. Run the billing cron after pulling for it to take effect.",
+        "subsEmpty": "No active test subscriptions.",
+        "cols": {
+          "periodEnd": "Period end",
+          "actions": "Actions"
+        },
+        "pulling": "Working…",
+        "errors": {
+          "off": "Billing mode is off. Check the BILLING_MODE environment variable and that the Toss secret key prefix (test_/live_) matches the mode, then redeploy.",
+          "notConfigured": "The Toss keys or the billing-key encryption key are not configured.",
+          "confirm": "Live mode requires the confirmation checkbox. Please refresh the page.",
+          "invalid": "Couldn't identify the subscription.",
+          "notFound": "Subscription not found.",
+          "notTest": "Only test card subscriptions can have their due date pulled forward.",
+          "ended": "This subscription has ended or changed in the meantime.",
+          "migrationMissing": "Apply migration 0041, then try again.",
+          "failed": "Couldn't complete that. Check the error log.",
+          "graceOver": "The grace period is over, so there is nothing to retry. The next billing cron will end this subscription.",
+          "cancelScheduled": "Upcoming-charge notices aren't sent for a subscription with a scheduled cancellation, so it can't be pulled to notice time. Use Pull due date to test the ending, or undo the cancellation and try again."
+        },
+        "ranIssues": "Billing cron ran with problems (candidates: {candidates}, errors: {errors}{review, plural, =0 {} other {, items needing review: #}}{halted, plural, =0 {} other {, card charging halted by a setup incident}}{morHalted, plural, =0 {} other {, international (Polar) reconcile halted by a token or permission problem}}). Check the error log.",
+        "subsItems": {
+          "charge": "Pull due date (active): moves the period end to one minute from now and clears the upcoming-charge notice record. The cron then attempts the renewal charge. For a subscription with a scheduled cancellation this tests the ending instead: run the cron after that minute and the subscription ends.",
+          "remind": "Pull to notice time (active): moves the period end to two days from now and clears the notice record. The subscription becomes due for the upcoming-charge email, and no charge goes out yet. Not available for subscriptions with a scheduled cancellation (the cron doesn't send them a notice).",
+          "retry": "Pull retry time (past due): leaves the period end and grace deadline as they are and moves only the next retry time to now. If the grace period is over, the cron ends the subscription instead."
+        },
+        "pullCharge": "Pull due date",
+        "pullRemind": "Pull to notice time",
+        "pullRetry": "Pull retry time",
+        "pulled": {
+          "charge": "Due date pulled forward",
+          "remind": "Pulled to notice time",
+          "retry": "Retry time set to now",
+          "end": "Period end moved to one minute from now (cancellation scheduled — run the cron after that minute and the subscription ends instead of renewing)"
+        },
+        "morSync": {
+          "title": "Sync a Polar subscription now",
+          "intro": "Recovers a new subscription that was paid but ended in needs review without a subscription row, after you fix the cause (price row, Polar product settings and so on). It re-reads that subscription from Polar and runs the same sync as the webhook and the cron. If the user already has another subscription or no longer exists, Polar may revoke and refund it.",
+          "label": "Polar subscription ID",
+          "hint": "Paste the subscription ID (UUID) from the Polar dashboard or the needs review log line.",
+          "confirm": "This is live mode. I understand that syncing can revoke the subscription and refund it.",
+          "submit": "Sync now",
+          "results": {
+            "applied": "Synced (subscription row {id}).",
+            "stale": "A newer state was already recorded (subscription row {id}).",
+            "skipped": "Nothing to record. The subscription has not started at Polar, or it is canceled without a known order.",
+            "review": "Needs review. Check the billing needs review line in the error log.",
+            "ungranted": "No period could be granted, so it was revoked at Polar. {refund, select, refunded {The order was refunded.} none {There was nothing to refund.} other {The refund needs review. Check the error log.}}"
+          },
+          "errors": {
+            "off": "Billing mode is off.",
+            "invalid": "Check the Polar subscription ID (UUID).",
+            "confirm": "Live mode needs the confirmation checkbox.",
+            "notConfigured": "Polar keys are not set.",
+            "notFound": "That subscription was not found at Polar for this mode. Check the ID and the token's organization and mode.",
+            "failed": "Could not process it. Check the error log."
+          }
+        }
+      },
+      "payments": {
+        "title": "Payments",
+        "empty": "No payments yet.",
+        "cols": {
+          "at": "Date",
+          "kind": "Type",
+          "amount": "Amount",
+          "status": "Status",
+          "receipt": "Receipt"
+        },
+        "kind": {
+          "initial": "First payment",
+          "renewal": "Renewal",
+          "retry": "Retry",
+          "manual": "Manual"
+        },
+        "status": {
+          "pending": "Pending",
+          "paid": "Paid",
+          "failed": "Failed",
+          "refunded": "Refunded",
+          "partially_refunded": "Partially refunded"
+        },
+        "refunded": "refunded {amount}",
+        "receipt": "Receipt",
+        "orderId": "Polar order id",
+        "newWindow": "(opens in a new window)",
+        "noReceipt": "No receipt",
+        "refundNote": "Refunds are handled in the Toss merchant dashboard (an admin refund feature is on the way).",
+        "refundNoteMor": "Refunds are handled in the Polar dashboard (admin refunds are coming later). Refunded amounts include tax."
+      }
+    },
     "pager": {
       "label": "Pagination",
       "prev": "Previous",
@@ -1495,7 +1945,9 @@
     "kwcagOnlyTitle": "KWCAG-specific items (no WCAG mapping)",
     "levelAria": "Level",
     "itemIndexTitle": "The 33 KWCAG 2.2 checkpoints",
-    "itemIndexDesc": "Each checkpoint has its own page: how to test it, the matching WCAG success criteria, and what automation can decide."
+    "itemIndexDesc": "Each checkpoint has its own page: how to test it, the matching WCAG success criteria, and what automation can decide.",
+    "metaTitle": "Accessibility testing guide for KWCAG 2.2",
+    "readMore": "Full testing steps"
   },
   "extension": {
     "title": "Connect Chrome extension",
@@ -1520,7 +1972,10 @@
     "persistPrefix": "Still having trouble?",
     "contact": "Contact us",
     "digestLabel": "Error code",
-    "goScan": "Start a scan"
+    "goScan": "Start a scan",
+    "browsePrefix": "Places to start:",
+    "goGuide": "Testing guide",
+    "goDirectory": "Audited sites"
   },
   "about": {
     "title": "About",
@@ -1531,7 +1986,7 @@
     "who": {
       "org": {
         "name": "Web managers at organizations",
-        "desc": "See where your site stands in numbers, and hand the report to management or your vendor as a share link or PDF. Turn on scheduled scans and it watches your site daily."
+        "desc": "See where your site stands in numbers, and hand the report to management or your vendor as a share link or PDF. Turn on scheduled scans for verified domains to keep watching."
       },
       "dev": {
         "name": "Developers and agencies",
@@ -1555,14 +2010,14 @@
       },
       "kwcag": {
         "name": "KWCAG 2.2",
-        "desc": "The Korean guidelines (KS X OT0003), presented as the same 33-item matrix used in domestic certification audits."
+        "desc": "The Korean guidelines (KS X OT0003:2022), presented as the same 33-item matrix used in domestic certification audits."
       }
     },
     "featuresTitle": "What it does",
     "features": {
       "auto": {
         "name": "Automated audits",
-        "desc": "Samples pages from your sitemap and internal links, then runs 106 axe-core rules: alt text, color contrast, keyboard access — the things a machine can judge with confidence. Pages are re-checked at mobile width, and same-origin iframes are audited too."
+        "desc": "Samples pages from your sitemap and internal links, then checks them with axe-core and custom rules (a catalog of {rules} rules): alt text, color contrast, keyboard access — the things a machine can judge with confidence. Pages are also checked for horizontal scrolling at 320px width (reflow), and same-origin iframes are audited too."
       },
       "workbench": {
         "name": "Evaluation workbench",
@@ -1578,17 +2033,17 @@
       },
       "badge": {
         "name": "Accessibility badge",
-        "desc": "Verified domains get an SVG badge showing the latest compliance rate, ready to embed."
+        "desc": "Verified domains get an SVG badge showing the latest automated pass rate, ready to embed."
       },
       "schedule": {
         "name": "Scheduled scans and alerts",
-        "desc": "Turn it on and your site is scanned daily. If compliance drops or new violations appear, you get an email; the dashboard shows the trend over time."
+        "desc": "Verified domains are scanned automatically on the schedule you pick: daily, weekly or monthly (one domain per account per day). If the pass rate drops or new violations appear, you get an email; the dashboard shows the trend over time."
       }
     },
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find a portion of accessibility issues. We state that limit in the report itself, not in fine print, and mark everything requiring human judgment as a manual check with testing instructions. Our automated results alone cannot support a conformance claim — and you should be skeptical of any tool that says otherwise.",
     "openTitle": "GitHub",
-    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the Korean remediation guides are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
+    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the remediation guides (English and Korean) are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
     "ctaScan": "Start an audit",
     "ctaContact": "Contact",
     "name": {
@@ -1602,12 +2057,9 @@
       "part2Desc": "Check: audit against the standards and tick issues off one by one, like the checkmark in our logo.",
       "slogan": "알리첵 — we make accessibility issues known, and check them off."
     },
-    "makerTitle": "Who's behind it",
-    "makerDesc1": "This service is built and run by the web manager at Daegu Cyber University.",
-    "makerDesc2": "Daegu Cyber University was founded on the spirit of \"Love, Light, and Freedom\" and has specialized in special education, rehabilitation, and welfare. When you run the web for a university whose mission is widening the door of learning for students with disabilities, accessibility stops being a compliance item and becomes the obvious thing to do. Allycheck is a tool that makes that obvious thing easy for other organizations and developers too.",
-    "makerLink": "About Daegu Cyber University",
     "kwcagPrimerTitle": "What is KWCAG 2.2?",
-    "kwcagPrimerDesc": "KWCAG 2.2 — the Korean Web Content Accessibility Guidelines — is South Korea's national standard, organised as 33 checkpoints across four principles: perceivable, operable, understandable, and robust. Korea's accessibility quality certification is assessed against it. It overlaps heavily with WCAG 2.2, but the grouping, wording, and a few requirements differ, so a product built to WCAG alone can still fall short of a Korean review. If you ship a service used in Korea, checking both at once is the cheapest way to find that out early rather than late."
+    "kwcagPrimerDesc": "KWCAG 2.2 — the Korean Web Content Accessibility Guidelines — is South Korea's national standard, organised as 33 checkpoints across four principles: perceivable, operable, understandable, and robust. Korea's accessibility quality certification is assessed against it. It overlaps heavily with WCAG 2.2, but the grouping, wording, and a few requirements differ, so a product built to WCAG alone can still fall short of a Korean review. If you ship a service used in Korea, checking both at once is the cheapest way to find that out early rather than late.",
+    "metaDescription": "A11y Check samples representative pages from one URL, audits them against WCAG 2.2 and KWCAG 2.2, and reports what to fix and how. Free and open source."
   },
   "impact": {
     "eyebrow": "Transparency metrics",
@@ -1621,10 +2073,10 @@
     },
     "improve": {
       "title": "Verified improvements",
-      "desc": "When a site is re-audited with fewer violations or a higher compliance rate than its first audit, we count it as a verified improvement.",
+      "desc": "When a site is re-audited with fewer violations or a higher pass rate than its first audit, we count it as a verified improvement.",
       "rescanned": "Sites re-audited",
       "improved": "Sites improved",
-      "avgGain": "Avg. compliance gain"
+      "avgGain": "Avg. pass rate gain"
     },
     "recent": {
       "title": "Audits in the last 30 days",
@@ -1637,22 +2089,23 @@
       "traffic": "Since {since}: {views} repository views ({visitors} visitors) · {clones} clones",
       "npm": "{downloads} npm downloads of the MCP server (@a11ychk/mcp) in the last 30 days — AI coding tools calling the engine directly"
     },
-    "note": "Metrics refresh hourly (last computed: {date}). Compliance rates cover the automated scope only — automated tools find part of all accessibility issues.",
+    "note": "Metrics refresh hourly (last computed: {date}). Pass rates cover the automated scope only — automated tools find part of all accessibility issues.",
     "cta": "Audit your site",
     "usage": {
       "title": "Report usage",
       "desc": "Signals that reports are turning into real remediation work.",
       "shared": "Shared reports",
       "aiFix": "AI fix request downloads"
-    }
+    },
+    "metaDescription": "Aggregate metrics on the change A11y Check creates for web accessibility, published openly. No individual site or user data is included."
   },
   "directory": {
     "eyebrow": "Public directory",
     "title": "Audited sites",
     "desc": "Sites audited with A11y Check that opted in to public listing. Anyone can view each report.",
-    "disclaimer": "The compliance rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
+    "disclaimer": "The automated pass rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
     "empty": "No sites have been publicly listed yet.",
-    "rate": "{rate}% compliant",
+    "rate": "{rate}% automated pass rate",
     "lastScanned": "Last audited {date}",
     "viewReport": "View report",
     "cta": "To audit your own site and issue a badge,",
@@ -1661,14 +2114,15 @@
     "detail": {
       "breadcrumb": "Breadcrumb",
       "metaTitle": "{name} web accessibility status | A11y Check",
-      "metaDescription": "Automated accessibility compliance of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
-      "rateLabel": "Automated compliance",
+      "metaDescription": "Automated pass rate of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
+      "rateLabel": "Automated pass rate",
       "scannedAt": "Scanned",
       "pages": "Pages scanned",
       "violations": "Violations",
       "itemsTitle": "Checkpoints needing improvement",
       "itemsDesc": "KWCAG checkpoints with automated violations. Each links to a remediation guide.",
-      "scanCta": "Scan your site too"
+      "scanCta": "Scan your site too",
+      "breadcrumbHome": "Home"
     }
   },
   "reset": {
@@ -1709,7 +2163,8 @@
     "privacy": "Privacy policy",
     "directory": "Audited sites",
     "groupGuideItems": "KWCAG checkpoint guides",
-    "notices": "Notices"
+    "notices": "Notices",
+    "bot": "About a11ychk-bot"
   },
   "serviceStatus": {
     "offlineTitle": "You are offline",
@@ -1730,7 +2185,8 @@
       "daily": "{n} scans / day",
       "weekly": "{n} scans per week",
       "monthly": "{n} scans / month",
-      "pages": "Up to {n} pages per scan",
+      "pages": "{n} pages per scan",
+      "pagesVerified": "{n} pages per scan on verified sites",
       "verify": "Ownership verification for {n} site(s)"
     },
     "tiers": {
@@ -1752,7 +2208,19 @@
     },
     "ctaFree": "Start for free",
     "ctaContact": "Contact us",
-    "note": "Until paid plans launch, every account runs on Free limits. Need more? Contact us and we will review and assign limits individually. Launch timing and prices will be announced on this page."
+    "note": "Until paid plans launch, every account runs on Free limits. Need more? Contact us and we will review and assign limits individually. Launch timing and prices will be announced on this page.",
+    "price": {
+      "month": "{amount}/month",
+      "year": "{amount}/year",
+      "vat": "VAT included",
+      "taxExtra": "+ applicable taxes"
+    },
+    "ctaSubscribe": {
+      "month": "Subscribe monthly",
+      "year": "Subscribe yearly"
+    },
+    "noteSubscribable": "Prices include VAT. Subscriptions renew automatically at the same amount until you cancel. For organization-wide plans or higher limits, please contact us.",
+    "noteSubscribableMor": "Prices exclude taxes, which are added at checkout. Payments are processed by Polar, our merchant of record, and subscriptions renew automatically at the same amount until you cancel. For organization-wide plans or higher limits, please contact us."
   },
   "notices": {
     "title": "Notices",
@@ -1761,8 +2229,8 @@
     "metaDescription": "A11y Check service notices — feature updates and changes."
   },
   "guideItem": {
-    "metaTitle": "How to test {name} — KWCAG {id} | A11y Check",
-    "metaDescription": "How to evaluate KWCAG 2.2 checkpoint {id}, “{name}”. Covers the matching WCAG 2.2 success criteria ({wcag}), what automation can decide, what a person has to check, and how to fix failures.",
+    "metaTitle": "How to test {name} — KWCAG checkpoint {serial} | A11y Check",
+    "metaDescription": "How to evaluate KWCAG 2.2 checkpoint {serial} ({ksNo}), “{name}”. Covers the matching WCAG 2.2 success criteria ({wcag}), what automation can decide, what a person has to check, and how to fix failures.",
     "breadcrumbLabel": "Breadcrumb",
     "breadcrumbGuide": "Testing guide",
     "siblingLabel": "Adjacent checkpoints",
@@ -1784,6 +2252,245 @@
     "ctaTitle": "See how your own site does",
     "ctaDesc": "Enter a URL and we will check this checkpoint along with the other 32. One page can be audited without signing in.",
     "ctaButton": "Run a free check",
-    "relatedTitle": "Related checkpoints"
+    "relatedTitle": "Related checkpoints",
+    "breadcrumbHome": "Home"
+  },
+  "billing": {
+    "checkout": {
+      "eyebrow": "Payment",
+      "title": "Review your subscription",
+      "desc": "Please review the payment details before registering a card. Once you agree and register a card, the first payment is charged today.",
+      "testMode": "Test payment — you will not actually be charged.",
+      "summaryTitle": "Payment details",
+      "plan": "Plan",
+      "amount": "Amount",
+      "amountValue": "{amount} (VAT included)",
+      "cycle": "Billing cycle",
+      "cycleValue": {
+        "month": "Monthly",
+        "year": "Yearly"
+      },
+      "firstCharge": "First payment",
+      "firstChargeValue": "Today ({date}) {amount}",
+      "nextCharge": "Next payment",
+      "renewal": "Your subscription renews automatically at the same amount until you cancel.",
+      "cancelHow": "You can cancel at any time under Billing on My page, and you keep access until the end of the period you paid for.",
+      "consent": "I have reviewed and agree to the recurring payment above",
+      "submit": "Register card and pay",
+      "pending": "Opening the payment window…",
+      "release": "Cancel previous attempt",
+      "released": "The previous payment attempt was canceled. You can pay again.",
+      "subscribedTitle": "You already have a subscription",
+      "subscribedBody": "You can cancel or resume your subscription and change your card under Billing.",
+      "manageLink": "Go to Billing",
+      "inactiveTitle": "This price is not available right now",
+      "pricingLink": "Back to pricing",
+      "returnErrors": {
+        "canceled": "The payment window was closed, so no payment was made. You can try again.",
+        "cardRejected": "This card cannot be used. Please try again with another card.",
+        "failed": "The payment could not be completed. Please try again in a moment.",
+        "expired": "The payment session has expired. Please start again.",
+        "hasActive": "You already have a subscription, so no new payment was made.",
+        "customerMismatch": "The payment details did not match, so nothing was charged. Please try again.",
+        "priceInactive": "This price is no longer available, so no payment was made.",
+        "notConfigured": "Payments are not set up yet, so you cannot pay right now.",
+        "duplicateRefunded": "You already have a subscription, so this payment is being canceled automatically. If the cancellation is not confirmed, please contact us.",
+        "notFound": "We could not find that payment attempt. Please start again."
+      },
+      "formErrors": {
+        "invalid": "The request was not valid. Please reload the page and try again.",
+        "consent": "You need to agree to the recurring payment to continue.",
+        "notAllowed": "This account cannot make payments right now.",
+        "hasActive": "You already have a subscription. Please check it under Billing.",
+        "priceInactive": "This price is not available right now.",
+        "notConfigured": "Payments are not set up yet, so you cannot pay right now.",
+        "inProgress": "Another payment attempt is in progress. If you are not paying in another window, cancel the previous attempt and try again.",
+        "failed": "The payment could not be started. Please try again in a moment.",
+        "sdkLoad": "The payment window could not be loaded. Please check your connection and try again.",
+        "sdkFailed": "The payment window could not be opened. Please try again.",
+        "sdkCanceled": "You closed the payment window. You can try again.",
+        "inProgressChecking": "We are still confirming your previous payment. Confirmation can take up to a day, so please check the result under Billing.",
+        "rateLimited": "Too many requests. Please try again in a minute."
+      },
+      "period": "Service period",
+      "periodValue": "{start} – {end}",
+      "nextChargeHint": "The next payment may be charged as early as one day before the service period ends, and we email you a reminder beforehand.",
+      "nothingToRelease": "There was no payment attempt to cancel. Please try paying again.",
+      "mor": {
+        "desc": "Review the details below, then continue to the secure Polar checkout. The first payment is charged today when you complete checkout.",
+        "amountValue": "{amount} + applicable taxes",
+        "firstChargeValue": "Today, when you complete checkout",
+        "renewal": {
+          "month": "After that, it renews automatically every month at the same amount until you cancel.",
+          "year": "After that, it renews automatically every year at the same amount until you cancel."
+        },
+        "renewalDate": "Polar sets the renewal date from the moment you complete payment. You can see it on your receipt and in the customer portal.",
+        "taxNote": "Applicable taxes are calculated for your country and added at checkout.",
+        "cancelHow": "You can cancel at any time by opening the Polar customer portal from Billing on My page, and you keep access until the end of the period you paid for.",
+        "seller": "Polar sells this order as the merchant of record, and the charge appears as Polar on your card statement. Polar sends your receipt and payment emails.",
+        "consent": "I agree to these subscription terms and to Polar selling this order and processing the payment as merchant of record",
+        "submit": "Continue to secure checkout",
+        "pending": "Preparing secure checkout…",
+        "leaving": "Taking you to Polar checkout…",
+        "inProgressOpen": "A Polar checkout you opened earlier is still open. If you did not pay in that window, cancel the previous payment attempt and try again."
+      }
+    },
+    "manage": {
+      "eyebrow": "My page",
+      "title": "Billing",
+      "desc": "Check your subscription, payment card and payment history, and cancel or change your card.",
+      "newWindow": "(opens in a new window)",
+      "tier": {
+        "title": "Current plan",
+        "source": {
+          "free": "Default plan",
+          "earned": "Referral reward",
+          "admin": "Assigned by an administrator",
+          "contract": "Organization contract",
+          "contractUntil": "Organization contract · until {date}",
+          "subscription": "Subscription"
+        }
+      },
+      "contract": {
+        "title": "Organization contract",
+        "plan": "Plan",
+        "period": "Contract period",
+        "until": "Until {date}",
+        "starts": "Starts on {date}"
+      },
+      "subscription": {
+        "title": "Subscription",
+        "none": "You have no active subscription.",
+        "pricingLink": "View plans",
+        "testTag": "Test",
+        "plan": "Plan",
+        "amount": "Amount",
+        "amountValue": "{amount} (VAT included) · {cycle}",
+        "amountValueMor": "{amount} + applicable taxes · {cycle}",
+        "status": "Status",
+        "statusActive": "Active · next payment on {date}",
+        "statusScheduled": "Cancellation scheduled · ends on {date}",
+        "statusPastDue": "Payment failed",
+        "card": "Payment card",
+        "cardNone": "No card on file",
+        "paymentMethod": "Payment method",
+        "paymentMethodMor": "View and change it in the Polar customer portal",
+        "pastDueTitle": "Your payment failed",
+        "pastDueBody": "If the payment has not gone through by {date}, your subscription will end. If you change your card, we will try the payment again right away with the new card.",
+        "pastDueBodyMor": "Polar will retry the payment. To update your card, use Manage billing (Polar) below.",
+        "endingSoon": "The grace period is over, so this subscription will end soon. To keep using the plan, subscribe again after it ends.",
+        "statusActiveUntil": "Active · until {date}",
+        "readOnly": "This subscription cannot be changed here right now.",
+        "utcDate": "{date} (UTC)"
+      },
+      "cardChange": {
+        "button": "Change card",
+        "pending": "Opening the payment window…",
+        "release": "Cancel previous attempt",
+        "released": "The previous attempt was canceled. You can change your card again.",
+        "nothingToRelease": "There was no attempt to cancel. Please try again.",
+        "errors": {
+          "invalid": "The request was not valid. Please reload the page and try again.",
+          "notAllowed": "The card for this subscription cannot be changed right now.",
+          "notConfigured": "Payments are not set up yet, so you cannot change your card right now.",
+          "inProgress": "Another payment attempt is in progress. If you are not using another window, cancel the previous attempt and try again.",
+          "inProgressChecking": "We are still confirming a previous payment. Confirmation can take up to a day, so please try again once it is confirmed.",
+          "graceOver": "The grace period is over, so the card can't be changed. Subscribe again from the pricing page after the subscription ends.",
+          "failed": "The card change could not be started. Please try again in a moment.",
+          "sdkLoad": "The payment window could not be loaded. Please check your connection and try again.",
+          "sdkFailed": "The payment window could not be opened. Please try again.",
+          "sdkCanceled": "You closed the payment window, so your card was not changed. You can try again."
+        }
+      },
+      "portal": {
+        "button": "Manage billing (Polar)",
+        "hint": "Polar, our merchant of record, processes this subscription. You can cancel it, undo a cancellation, change your payment method and get receipts in the Polar customer portal.",
+        "pending": "Preparing the Polar customer portal…",
+        "leaving": "Taking you to the Polar customer portal…",
+        "errors": {
+          "notConfigured": "Payments are not set up yet, so the Polar customer portal cannot be opened right now.",
+          "notFound": "We could not find your subscription at Polar. Please reload the page and try again, or contact us.",
+          "failed": "The Polar customer portal could not be opened. Please try again in a moment.",
+          "rateLimited": "Too many requests. Please try again in a minute."
+        }
+      },
+      "cancel": {
+        "open": "Cancel subscription",
+        "confirmActive": "If you cancel, you can keep using it until {date}, and you will not be charged after that.",
+        "confirmPastDue": "If you cancel, your subscription ends right away.",
+        "submitActive": "Schedule cancellation",
+        "submitPastDue": "Cancel now",
+        "back": "Go back",
+        "resume": "Undo cancellation",
+        "resumeHint": "If you undo the cancellation, your subscription continues and the next payment is made on {date}.",
+        "pending": "Processing…",
+        "done": {
+          "scheduled": "Your cancellation is scheduled. When the current period ends, your subscription ends and you will not be charged again.",
+          "endedNow": "Your subscription has been canceled. You will not be charged again.",
+          "resumed": "Your cancellation has been undone. Your subscription continues."
+        },
+        "errors": {
+          "notAllowed": "Subscriptions cannot be changed right now.",
+          "notConfigured": "Payments are not set up yet, so this cannot be done right now.",
+          "notFound": "We could not find a subscription to change. Please reload the page to see its current state.",
+          "already": "Your cancellation is already scheduled.",
+          "busy": "We are still confirming a previous payment, so you cannot cancel right now. Once it is confirmed (usually within a day), you can cancel again.",
+          "tooLate": "The current period has already ended, so the cancellation cannot be undone.",
+          "failed": "Something went wrong. Please try again in a moment.",
+          "retryLater": "Your subscription changed while this was being processed, so nothing was changed. Please try again in a moment."
+        }
+      },
+      "payments": {
+        "title": "Payment history",
+        "caption": "Recent payments",
+        "empty": "No payments yet.",
+        "colDate": "Date",
+        "colKind": "Type",
+        "colAmount": "Amount",
+        "colStatus": "Status",
+        "colReceipt": "Receipt",
+        "receipt": "View receipt",
+        "noReceipt": "None",
+        "receiptPolar": "Polar customer portal",
+        "testTag": "Test",
+        "kind": {
+          "initial": "First payment",
+          "renewal": "Renewal",
+          "retry": "Retry",
+          "manual": "Manual payment"
+        },
+        "status": {
+          "pending": "Confirming",
+          "paid": "Paid",
+          "failed": "Failed",
+          "refunded": "Refunded",
+          "partially_refunded": "Partially refunded",
+          "notProcessed": "Not processed (no charge)"
+        }
+      },
+      "results": {
+        "subscribed": "Your subscription has started. We will email you the receipt.",
+        "pending": "We are confirming your payment. Confirmation can take up to a day; once it is confirmed, the result will appear on this page.",
+        "cardChanged": {
+          "none": "Your payment card has been changed.",
+          "paid": "Your payment card has been changed and the overdue payment went through.",
+          "pending": "Your payment card has been changed. We are confirming the overdue payment, which can take up to a day; once it is confirmed, the result will appear on this page.",
+          "failed": "Your payment card has been changed, but the payment with the new card did not go through. Please check the card or change to another card.",
+          "refunded": "The subscription had already ended, so we canceled this payment automatically. To use the service again, please start a new subscription."
+        }
+      },
+      "returnErrors": {
+        "canceled": "The payment window was closed, so nothing changed. You can try again.",
+        "cardRejected": "This card cannot be used. Please try again with another card.",
+        "failed": "This could not be completed. Please try again in a moment.",
+        "expired": "The session expired, so nothing changed. Please start again.",
+        "hasActive": "You already have a subscription, so no new payment was made.",
+        "duplicateRefunded": "You already have a subscription, so this payment is being canceled automatically. If the cancellation is not confirmed, please contact us.",
+        "customerMismatch": "The payment details did not match, so nothing changed. Please try again.",
+        "priceInactive": "This price is no longer available, so no payment was made.",
+        "notConfigured": "Payments are not set up yet, so this cannot be done right now.",
+        "notFound": "We could not find that payment attempt. Please try again."
+      }
+    }
   }
 }

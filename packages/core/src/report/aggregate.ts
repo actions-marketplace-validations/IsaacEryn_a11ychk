@@ -16,7 +16,7 @@ import type {
   WcagOutcome,
 } from "../types";
 import type { RuleCatalogEntry } from "../types";
-import { getRuleEntry } from "../catalog/rules";
+import { getRuleEntry, isWcag22OnlyAdvisory, wcag22Criteria } from "../catalog/rules";
 import { deriveWcagReviewsFromKwcag } from "../manual/manualChecks";
 import { KWCAG_ITEMS } from "../catalog/kwcag";
 import { criteriaForTarget, type WcagLevel } from "../catalog/wcag";
@@ -34,7 +34,10 @@ export interface AggregateOptions {
   siteChecks?: SiteCheckOutcome[];
   /** 해당 콘텐츠가 없어 적용되지 않는 성공기준 (예: 미디어 없음 → 1.2.x) */
   notPresentScs?: string[];
-  /** 점검자 판정 (scan_reviews) — 통합 점수 계산용. standard별 itemId→outcome */
+  /**
+   * 점검자 판정 (scan_reviews) — 통합 점수 계산용. standard별 itemId→outcome.
+   * kwcag 키는 항목 슬러그다(옛 a11ychk 번호로 저장된 판정도 정규화해서 받는다).
+   */
   reviews?: { wcag: Record<string, WcagOutcome>; kwcag: Record<string, WcagOutcome> };
 }
 
@@ -149,31 +152,33 @@ export function aggregateScan(
 
   const notPresentScs = new Set(options.notPresentScs ?? []);
   const kwcagMatrix: KwcagMatrixRow[] = KWCAG_ITEMS.map((item) => {
-    const fail = kwcagFail.get(item.id);
+    const fail = kwcagFail.get(item.slug);
     let status: KwcagStatus;
     if (fail) status = "fail";
-    else if (kwcagReview.has(item.id)) status = "review";
-    else if (item.wcag.length > 0 && item.wcag.every((sc) => notPresentScs.has(sc)) && !kwcagPass.has(item.id))
+    else if (kwcagReview.has(item.slug)) status = "review";
+    else if (item.wcag.length > 0 && item.wcag.every((sc) => notPresentScs.has(sc)) && !kwcagPass.has(item.slug))
       status = "not-applicable"; // 대응 SC의 콘텐츠가 없음 (예: 미디어 부재)
     else if (item.autoCoverage === "none") status = "manual";
-    else if (kwcagPass.has(item.id)) status = item.autoCoverage === "full" ? "pass" : "manual"; // partial은 자동 통과여도 수동 확인 필요
+    else if (kwcagPass.has(item.slug)) status = item.autoCoverage === "full" ? "pass" : "manual"; // partial은 자동 통과여도 수동 확인 필요
     else status = item.autoCoverage === "full" ? "not-applicable" : "manual";
     return {
-      itemId: item.id,
+      itemId: item.slug,
       status,
       violationCount: fail?.count ?? 0,
       ruleIds: [...(fail?.rules ?? [])],
-      reviewRuleIds: [...(kwcagReviewRules.get(item.id) ?? [])],
+      reviewRuleIds: [...(kwcagReviewRules.get(item.slug) ?? [])],
     };
   });
 
   // ── WCAG 2.2 성공기준(SC) 매트릭스 (WCAG-EM 2.0 Step 4) ──
+  // 매핑은 WCAG 2.2 기준(wcag22Criteria) — 폐기된 4.1.1은 세지 않고, axe가 4.1.2로 옮긴
+  // duplicate-id-aria는 4.1.2로 센다. 이미 저장된 검사의 매트릭스는 다시 계산하지 않는다.
   const {
     fail: scFail,
     pass: scPass,
     review: scReview,
     reviewRules: scReviewRules,
-  } = foldByCriterion((id) => entryOf(id).wcag, false);
+  } = foldByCriterion((id) => wcag22Criteria(entryOf(id)), false);
 
   const wcagMatrix: WcagMatrixRow[] = criteriaForTarget(options.conformanceTarget ?? "AA").map((c) => {
     const fail = scFail.get(c.id);
@@ -238,15 +243,38 @@ export function automatedComplianceRate(summary: Pick<ScanSummary, "scores" | "c
  * 규칙 목록을 적합성 위반과 모범 사례 권고로 나눈다.
  * 세 진입점이 각자 같은 필터를 적어 두던 것을 하나로 모은 것.
  */
-export function partitionAdvisory<T extends { ruleId: string }>(
+export function partitionAdvisory<T extends { ruleId: string; entry?: Pick<RuleCatalogEntry, "wcag" | "wcag22"> }>(
   summary: Pick<ScanSummary, "bestPractice">,
   rules: T[],
+  opts: { wcag22Only?: boolean } = {},
 ): { violations: T[]; advisory: T[] } {
   const ids = new Set((summary.bestPractice ?? []).map((b) => b.ruleId));
+  // WCAG 2.2로만 읽는 출력(영어)은 폐기된 4.1.1만 걸린 규칙도 권고로 돌린다. 한국어는 예전 그대로
+  const isAdvisory = (r: T) =>
+    ids.has(r.ruleId) || (opts.wcag22Only === true && isWcag22OnlyAdvisory(r.entry ?? getRuleEntry(r.ruleId)));
   return {
-    violations: rules.filter((r) => !ids.has(r.ruleId)),
-    advisory: rules.filter((r) => ids.has(r.ruleId)),
+    violations: rules.filter((r) => !isAdvisory(r)),
+    advisory: rules.filter((r) => isAdvisory(r)),
   };
+}
+
+/**
+ * 보여 줄 모범 사례 권고 목록. 기본(한국어)은 저장된 summary.bestPractice 그대로다.
+ * wcag22Only(WCAG 2.2로만 읽는 영어 출력)는 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)을 더한다 —
+ * 이 규칙들은 KWCAG에서는 위반이라 저장된 목록에는 없다. 옛 검사에도 같은 규칙으로 적용된다(저장값은 그대로).
+ */
+export function bestPracticeFor(
+  summary: Pick<ScanSummary, "bestPractice" | "byRule">,
+  opts: { wcag22Only?: boolean } = {},
+): { ruleId: string; count: number }[] {
+  const stored = summary.bestPractice ?? [];
+  if (!opts.wcag22Only) return stored;
+  const ids = new Set(stored.map((b) => b.ruleId));
+  const extra = Object.entries(summary.byRule ?? {})
+    .filter(([id, count]) => count > 0 && !ids.has(id) && isWcag22OnlyAdvisory(getRuleEntry(id)))
+    .map(([ruleId, count]) => ({ ruleId, count }));
+  if (extra.length === 0) return stored;
+  return [...stored, ...extra].sort((a, b) => b.count - a.count || a.ruleId.localeCompare(b.ruleId));
 }
 
 /** passed/failed 카운트로 준수율 breakdown 생성 */
@@ -262,9 +290,10 @@ function breakdown(passed: number, failed: number, total: number): ScoreBreakdow
  * - 수동: 점검자가 판정 기입한 성공기준의 passed·failed
  * - 통합: 각 성공기준마다 점검자 판정이 있으면 그것을, 없으면 자동 판정을 사용
  *
- * kwcagReviews(선택): KWCAG 항목 번호로 기입된 판정 — 대응 SC로 파생해 수동 판정으로
+ * kwcagReviews(선택): KWCAG 항목 슬러그(옛 번호도 받음)로 기입된 판정 — 대응 SC로 파생해 수동 판정으로
  * 소비한다. 같은 SC에 wcag 직접 판정이 있으면 직접 판정이 우선한다. (확장·KWCAG
- * 매트릭스에서 기입한 판정이 점수에 반영되지 않던 비대칭 해소)
+ * 매트릭스에서 기입한 판정이 점수에 반영되지 않던 비대칭 해소) 단, 파생된 통과는 자동
+ * 위반 SC에는 쓰지 않는다(아래 루프 주석).
  */
 export function computeScores(
   wcagMatrix: WcagMatrixRow[],
@@ -285,7 +314,13 @@ export function computeScores(
     if (row.outcome === "passed" || row.outcome === "notPresent") autoPass += 1;
     else if (row.outcome === "failed") autoFail += 1;
 
-    const rv = reviews[row.scId] ?? derived[row.scId];
+    // KWCAG 판정에서 파생된 통과·해당 없음은 자동 위반을 덮지 못한다 — 규칙의 KWCAG 매핑과
+    // 항목의 SC 매핑이 어긋나는 쌍(예: label·button-name은 4.1.2 위반인데 KWCAG로는 레이블 제공·레이블과 네임,
+    // 4.1.2의 KWCAG 출처는 웹 애플리케이션 접근성 준수뿐)에서 그 항목을 통과로 누르면 자동 위반 SC가 통과가 됐다.
+    // 자동 위반을 뒤집는 건 그 SC에 대한 WCAG 직접 판정뿐이다.
+    const der = derived[row.scId];
+    const derivedUsable = !(row.outcome === "failed" && (der === "passed" || der === "notPresent"));
+    const rv = reviews[row.scId] ?? (derivedUsable ? der : undefined);
     if (rv === "passed") manualPass += 1;
     else if (rv === "failed") manualFail += 1;
 

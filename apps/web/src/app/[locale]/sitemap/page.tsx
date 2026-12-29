@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { KWCAG_ITEMS, kwcagSlug, pickLocale } from "@a11ychk/core/catalog";
+import { KWCAG_ITEMS, pickLocale } from "@a11ychk/core/catalog";
+import { KwcagNo } from "@/components/KwcagNo";
 import { Link } from "@/i18n/navigation";
-import { localeAlternates } from "@/lib/seo/alternates";
+import { publicMetadata } from "@/lib/seo/pageMetadata";
 
 // 사람이 읽는 사이트맵 — 상단 내비게이션과 별개로 페이지를 찾는 두 번째 방법 (WCAG 2.4.5 여러 방법)
 export async function generateMetadata({
@@ -12,11 +13,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "sitemap" });
-  return {
-    alternates: localeAlternates(locale, "/sitemap"),
+  return publicMetadata({
+    locale,
+    path: "/sitemap",
     title: t("title"),
     description: t("desc"),
-  };
+  });
 }
 
 export default async function SitemapPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -56,6 +58,8 @@ export default async function SitemapPage({ params }: { params: Promise<{ locale
         ["/impact", t("impact")],
         ["/accessibility", t("accessibility")],
         ["/notices", t("notices")],
+        // 서버 로그에서 봇 이름을 보고 찾아오는 페이지 — 다른 곳에서 링크하지 않아 여기서 잇는다
+        ["/bot", t("bot")],
       ],
     },
     {
@@ -107,12 +111,13 @@ export default async function SitemapPage({ params }: { params: Promise<{ locale
         </h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {KWCAG_ITEMS.map((item) => (
-            <li key={item.id}>
+            <li key={item.slug}>
               <Link
-                href={`/guide/${kwcagSlug(item)}`}
+                href={`/guide/${item.slug}`}
                 className="font-medium underline underline-offset-4 hover:text-[var(--color-seal)]"
               >
-                {item.id} {pickLocale(item.name, locale)}
+                <KwcagNo serial={item.serial} locale={locale} className="mr-1.5 tabular-nums" />
+                {pickLocale(item.name, locale)}
               </Link>
             </li>
           ))}

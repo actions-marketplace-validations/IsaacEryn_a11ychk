@@ -12,6 +12,231 @@ carry their own versions.*
 
 ---
 
+## 영어 점수 이름을 "automated pass rate"로 / English score renamed to "automated pass rate" — 다음 릴리스(미게시)
+
+### 한국어
+
+영어 화면과 출력에서 점수를 "compliance"라고 부르던 것을 "automated pass rate"로 바꿨습니다. 웹 보고서와 PDF,
+CSV, 알림 메일, AI 수정 요청 문서, Action 작업 요약과 출력 설명, MCP 텍스트, 크롬 확장, 영어 문서가 모두 해당합니다. 자동 검사와
+점검자 판정을 합친 값은 "combined pass rate", KWCAG 검사항목별 값은 "page pass rate"로 부릅니다. "compliance"는
+법적 준수나 WCAG 적합 판정으로 읽힐 수 있는데, 이 수치는 자동으로 확인한 항목 가운데 통과한 비율일 뿐이기 때문입니다.
+
+기계가 읽는 이름은 그대로입니다. JSON의 `complianceRate`와 `automatedComplianceRate`, Action 출력 `compliance-rate`는
+바뀌지 않아 워크플로를 고칠 필요가 없습니다. 한국어 화면과 출력도 그대로입니다.
+
+**영어 KWCAG CSV의 열 머리글 "Page compliance rate (%)"가 "Page pass rate (%)"로 바뀌었습니다.** 열 이름으로 값을
+찾는 스크립트가 있다면 새 머리글로 고쳐야 합니다.
+
+### English
+
+English screens and output no longer call the score "compliance"; it is now the "automated pass rate". This covers
+the web report and PDF, the CSV export, alert emails, the AI fix request, the Action job summary and its output descriptions,
+MCP text, the Chrome extension, and the English docs. The figure that adds reviewer judgments to the automated checks
+is the "combined pass rate", and the per-checkpoint KWCAG figure is the "page pass rate". "Compliance" can read as a
+legal or WCAG conformance judgment, while the number is only the share of automatically checked items that passed.
+
+Machine-readable names are unchanged: `complianceRate` and `automatedComplianceRate` in JSON and the Action output
+`compliance-rate` stay as they are, so workflows need no edits. Korean screens and output are unchanged as well.
+
+**The column header of the English KWCAG CSV, "Page compliance rate (%)", is now "Page pass rate (%)".** Scripts that
+look up that column by its header text need the new name.
+
+---
+
+## 실패 목록 이름을 "검사하지 못한 페이지"로 / Failed pages listed as "could not be scanned" — v1.3.5
+
+### 한국어
+
+1.3.4부터 페이지를 열었지만 검사 엔진이 실행 중 오류를 낸 경우도 실패 목록에 들어가는데, 목록 제목은
+여전히 "열지 못한 페이지"였습니다. 열리긴 한 페이지가 그 아래 나오니 사유와 제목이 맞지 않았습니다.
+작업 요약의 제목을 "검사하지 못한 페이지"로 바꿨고, 모든 URL이 실패해 잡이 끝날 때의 오류 메시지도
+"모든 URL을 검사하지 못했습니다"로 고쳐 로그의 ✗ 줄에서 URL별 사유를 보라고 안내합니다. 판정과
+종료 코드는 1.3.4와 같습니다.
+
+MCP 서버(0.2.5)는 같은 제목 변경에 더해, 모든 페이지를 검사하지 못했을 때 준수율과 위반 0을 먼저 보여
+주지 않고 검사한 페이지가 없다는 안내를 맨 앞에 둡니다.
+
+### English
+
+Since 1.3.4 the failed-pages list also holds pages that loaded but where the scan engine threw, yet the list was
+still titled "pages that could not be opened". The job summary now titles it "pages that could not be scanned",
+and the error printed when every URL fails says that no URL could be scanned and points to the ✗ lines in the log
+for each URL's reason. Verdicts and exit codes are the same as in 1.3.4.
+
+The MCP server (0.2.5) gets the same rename and, when no page could be scanned, leads its text output with that
+fact instead of a compliance rate and zero violations.
+
+---
+
+## 보안 챌린지 위젯 오탐 제거와 검사 실패 표시 / Challenge widgets skipped, engine errors reported — v1.3.4
+
+### 한국어
+
+Cloudflare Turnstile이나 hCaptcha 같은 보안 챌린지 위젯을 붙인 페이지에서, 위젯 iframe 안의 문서가
+페이지 위반으로 잡히던 문제를 고쳤습니다. 위젯 문서의 `maximum-scale=1` viewport가 화면 확대 차단
+위반으로, main 랜드마크와 h1이 없다는 점이 권고로 나와 준수율이 낮게 나왔습니다. 이제 광고 iframe처럼
+이런 위젯 iframe의 내부 문서도 건너뜁니다. iframe 요소 자체의 검사는 그대로입니다.
+
+또 페이지의 스크립트가 axe-core가 쓰는 내장 함수를 덮어써서 검사 엔진이 실행 중 오류를 내면, 지금까지는
+그 페이지를 위반 0인 정상 페이지처럼 보고했습니다. 이제 한 번 다시 시도하고, 그래도 실패하면 그 페이지를
+"열지 못한 페이지"로 따로 보여 줍니다. 모든 URL이 이렇게 실패하면 잡이 실패합니다. 하위 iframe 하나의
+실패는 지금처럼 그 프레임만 건너뜁니다. 웹 서비스와 MCP 서버(0.2.4)도 같은 방식으로 판정합니다.
+입력·출력 형식은 그대로입니다.
+
+### English
+
+On pages that embed security challenge widgets such as Cloudflare Turnstile or hCaptcha, the document inside
+the widget iframe was reported as part of the page: its `maximum-scale=1` viewport showed up as a zoom-blocking
+violation, and its missing main landmark and h1 as advisories, lowering the compliance rate. These widget
+iframes are now skipped like ad iframes. The iframe element itself is still checked.
+
+When a page's own scripts overrode built-ins that axe-core relies on and the engine threw during the scan, the
+page used to be reported as a clean page with zero violations. The scan now retries once and, if it still fails,
+lists the page under the pages that could not be scanned. If every URL fails this way, the job fails. A failure in
+a single child iframe still skips only that frame. The web service and the MCP server (0.2.4) decide the same
+way. Input and output formats are unchanged.
+
+---
+
+## 동적 페이지에서 실제 위반이 빠지던 문제 수정 / Real violations no longer dropped on dynamic pages — v1.3.3
+
+### 한국어
+
+2-패스 안정성 필터는 1차 검사에서 위반이 나온 규칙만 500ms 뒤 다시 실행해, 두 번 모두 같은
+선택자로 검출된 요소만 위반으로 확정합니다. 그런데 화면을 다시 그리는 페이지에서는 axe가 같은
+요소에 패스마다 다른 선택자를 만들 때가 있습니다. 부모 요소에 활성 상태 클래스가 붙거나 속성
+순서가 바뀌는 경우입니다. 그러면 화면에 그대로 있는 저대비 텍스트가 "다시 검출되지 않은 요소"로
+분류되어 결과에서 빠졌습니다. 캐러셀이 그 사이 다음 슬라이드로 넘어가 원래 요소가 화면에서
+사라져도 같은 일이 생겼습니다.
+
+이제 확정 검사는 선택자 문자열이 아니라 요소 자체를 견줍니다. 선택자가 달라져도 같은 요소면
+위반으로 확정하고, 확정 검사 때 요소가 화면에서 사라졌으면(크기 0, 숨김, 잘림, 화면 밖) 다시 잴
+수 없었던 것이므로 1차 결과를 그대로 둡니다. 같은 요소가 화면에 남은 채 정상이 된 애니메이션
+도중 상태는 지금처럼 걸러집니다. 동적인 페이지에서는 보고되는 위반이 늘 수 있습니다. 웹 서비스와
+MCP 서버(0.2.3)도 같은 엔진이라 판정이 함께 바뀝니다. 입력·출력 형식은 그대로입니다.
+
+### English
+
+The two-pass stability filter re-runs only the rules that found violations in the first pass,
+500 ms later, and confirms an element only when both passes report it with the same selector. On
+pages that re-render, axe sometimes builds a different selector for the same element in each pass,
+for example when an active-state class is added to a parent or attribute order changes. Low-contrast
+text that stayed on screen was then treated as "not found again" and dropped from the results. The
+same happened when a carousel moved to the next slide in between and the original element left the
+screen.
+
+The confirming pass now compares elements, not selector strings. An element is confirmed even if its
+selector changed, and if it is no longer visible at the confirming pass (zero size, hidden, clipped,
+or off screen) the first-pass result is kept because it could not be measured again. Animation
+states that resolve while the same element stays on screen are still filtered out. Dynamic pages may
+report more violations than before. The web service and the MCP server (0.2.3) share the engine, so
+their verdicts change the same way. Input and output formats are unchanged.
+
+---
+
+## 애니메이션 도중의 명도 대비 오탐 줄임 / Fewer contrast false positives during animations — v1.3.2
+
+### 한국어
+
+페이지가 로드되면서 재생하는 페이드인·슬라이드인 같은 애니메이션 도중에 검사가 돌면, 반투명한
+중간 상태의 글자색으로 명도 대비를 재서 끝 상태에서는 기준을 충족하는 텍스트가 위반으로 잡힐 수
+있었습니다. 기존 2-패스 안정성 필터는 두 번의 측정에서 모두 검출된 요소만 위반으로 확정하지만,
+두 측정에 모두 걸칠 만큼 긴 애니메이션은 거르지 못했습니다.
+
+이제 첫 검사 전에, 재생 중인 애니메이션이 끝나길 페이지당 최대 1.5초 기다립니다. 로딩
+스피너처럼 반복 횟수가 무한으로 지정된 애니메이션은 기다리지 않고, 타이머로 넘기는 캐러셀은
+지금 재생 중인 전환 하나만 기다립니다. 대기에 실패해도 검사는 그대로 진행합니다. 애니메이션이 없는 페이지는 검사 시간이 거의 늘지 않습니다. 웹 서비스와 MCP
+서버(0.2.2)도 같은 방식으로 잽니다. 웹 서비스는 애니메이션 감속(prefers-reduced-motion) 흉내도
+꺼서, 이제 Action·MCP와 같은 기본 화면을 검사합니다. 감속을 끈 것은 오탐을 줄이기 위해서가
+아니라 세 곳이 같은 조건으로 재기 위해서입니다. 입력·출력 형식은 그대로입니다.
+
+### English
+
+If a scan ran while a page was still playing a load animation such as a fade-in or slide-in,
+color contrast could be measured on the semi-transparent intermediate color, so text that meets
+the requirement in its final state was reported as a violation. The existing two-pass stability
+filter only confirms elements found in both passes, but it could not catch animations long enough
+to span both measurements.
+
+The first pass now waits up to 1.5 seconds per page for running animations to finish. Animations
+set to repeat forever, such as loading spinners, are not waited for, and for a timer-driven
+carousel only the transition currently playing is waited for. The scan continues if waiting fails. Pages without animations take about the same time as before. The web
+service and the MCP server (0.2.2) measure the same way. The web service also stopped emulating
+reduced motion (prefers-reduced-motion), so it now scans the same default view as the Action and
+the MCP server. Reduced motion was turned off so that all three measure under the same
+conditions, not to reduce false positives. Input and output formats are unchanged.
+
+---
+
+## 광고 iframe 오탐 제거 / Hidden ad frames are no longer reported — v1.3.1
+
+### 한국어
+
+AdSense 같은 광고를 붙인 페이지에서, 화면에 보이지 않는 광고 iframe 안의 빈 문서가
+`document-title`·`html-has-lang` 위반(심각)으로 잡히던 문제를 고쳤습니다. 광고 iframe은 원래
+검사에서 빼도록 되어 있었지만, 페이지 안의 프레임을 하나씩 따로 검사하는 단계에서는 이 제외
+기준이 적용되지 않았습니다. 그래서 실제 위반이 없는 페이지도 준수율이 낮게 나오고, `fail-on:
+serious`면 잡이 실패할 수 있었습니다.
+
+이제 프레임별 검사에서도 광고 iframe(과 그 안의 프레임)은 건너뛰고, `display`·`visibility`로
+숨었거나 크기가 0×0이라 화면에 그려지지 않는 iframe의 내부 문서도 검사하지 않습니다. iframe
+요소 자체에 대한 검사(제목 속성 등)와 화면에 보이는 iframe 내부 검사는 그대로입니다. 웹
+서비스와 MCP 서버(0.2.1)도 같은 기준으로 바뀌었습니다. 입력·출력 형식은 그대로입니다.
+
+### English
+
+On pages with ads such as AdSense, empty documents inside ad iframes that are never shown on
+screen were reported as serious `document-title` and `html-has-lang` violations. Ad iframes were
+already meant to be excluded, but the exclusion was not applied when each frame on the page was
+scanned on its own, so pages without real violations scored lower and `fail-on: serious` could
+fail the job.
+
+The per-frame scan now skips ad iframes (and frames nested in them) and the documents of iframes
+that are not rendered, either hidden with `display`/`visibility` or sized 0×0. Checks on the iframe
+element itself (such as its title attribute) and scans of visible iframes are unchanged. The web
+service and the MCP server (0.2.1) use the same rule. Input and output formats are unchanged.
+
+---
+
+## KWCAG 검사항목 번호를 표준 원문에 맞춤 / KWCAG checkpoint numbers now follow the standard — v1.3.0
+
+### 한국어
+
+스텝 요약 표의 KWCAG 표기를 인증 심사에서 쓰는 일련번호로 바꿨습니다(예: `KWCAG 검사항목 8`).
+그동안 A11y Check가 쓰던 KWCAG 번호 33개 가운데 10개가 KS X OT0003:2022(한국형 웹 콘텐츠 접근성
+지침 2.2) 본문의 검사항목 번호와 달랐고, 그중 6개는 표준에서 다른 항목의 번호입니다. 웹 서비스,
+MCP 서버(0.2.0), 크롬 확장(0.6.0)도 같은 기준으로 바뀌었습니다. 판정·점수·`fail-on` 동작과 입력·출력
+형식은 그대로입니다. 이전에 내려받은 보고서·CSV에 적힌 옛 번호는 아래 표로 읽을 수 있습니다.
+
+| 검사항목(일련번호) | 표준 번호 | 옛 A11y Check 번호 |
+|---|---|---|
+| 표의 구성 (3) | 5.3.1 | 7.3.2 |
+| 콘텐츠의 선형구조 (4) | 5.3.2 | 7.3.1 |
+| 명확한 지시사항 제공 (5) | 5.3.3 | 5.3.2 |
+| 색에 무관한 콘텐츠 인식 (6) | 5.4.1 | 5.3.1 |
+| 텍스트 콘텐츠의 명도 대비 (8) | 5.4.3 | 5.4.1 |
+| 콘텐츠 간의 구분 (9) | 5.4.4 | 5.4.3 |
+| 오류 정정 (28) | 7.3.1 | 7.4.2 |
+| 레이블 제공 (29) | 7.3.2 | 7.4.1 |
+| 접근 가능한 인증 (30) | 7.3.3 | 7.4.3 |
+| 반복 입력 정보 (31) | 7.3.4 | 7.4.4 |
+
+나머지 23개는 번호가 같습니다. 표의 구성과 콘텐츠의 선형구조는 원칙도 '이해의 용이성'에서
+'인식의 용이성'으로 바로잡았습니다.
+
+### English
+
+The step summary now cites KWCAG checkpoints by the serial numbers used in Korean certification
+audits (e.g. `KWCAG 검사항목 8`; the summary is in Korean, where 검사항목 means "checkpoint").
+Ten of the 33 KWCAG numbers A11y Check used did not match the checkpoint numbers in
+KS X OT0003:2022, and six of them are numbers of different checkpoints in the standard. The web
+service, the MCP server (0.2.0), and the Chrome extension (0.6.0) follow the same numbering.
+Verdicts, scores, `fail-on`, and input/output formats are unchanged. The table above maps the old
+numbers in earlier reports and CSV files to the standard numbers (columns: checkpoint (serial),
+standard number, old A11y Check number).
+
+---
+
 ## 카탈로그에 없는 규칙의 위반을 놓치던 문제 수정 / Fix violations missed for uncatalogued rules — v1.1.1
 
 ### 한국어

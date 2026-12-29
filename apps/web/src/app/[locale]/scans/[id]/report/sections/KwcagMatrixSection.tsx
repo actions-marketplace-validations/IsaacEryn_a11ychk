@@ -1,11 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import {
-  KWCAG_BY_ID,
+  KWCAG_BY_SLUG,
   KWCAG_PRINCIPLE_LABEL,
+  kwcagRateApplicable,
   pickLocale as pick,
   type ScanSummary,
   type WcagOutcome,
 } from "@a11ychk/core/catalog";
+import { KwcagNo } from "@/components/KwcagNo";
 import { LiveOutcomeCell } from "../LiveOutcomeCell";
 import { LiveReviewSummary } from "../LiveReviewSummary";
 import { MatrixDetail } from "../MatrixDetail";
@@ -89,19 +91,22 @@ export async function KwcagMatrixSection({
           </thead>
           <tbody>
             {summary.kwcagMatrix.map((row) => {
-              const item = KWCAG_BY_ID.get(row.itemId);
+              const item = KWCAG_BY_SLUG.get(row.itemId);
               if (!item) return null;
               const review = kwcagReviews.get(row.itemId) ?? null;
               return (
                 <tr key={row.itemId} {...kwcagRowData(row.status, review)} className="border-b border-[var(--color-line)] align-top">
                   <th scope="row" className="col-sticky w-[15rem] py-2 pr-3 text-left font-medium">
-                    <span className="mr-2 tabular-nums text-[var(--color-ink-faint)]">{item.id}</span>
+                    <KwcagNo serial={item.serial} locale={locale} />
                     {pick(item.name, locale)}
                     {item.addedIn22 && (
-                      <span className="ml-2 rounded-sm bg-[var(--color-seal-tint)] px-1.5 py-0.5 text-[0.7rem] font-bold text-[var(--color-seal)]">
-                        {t("kwcag.new22")}
-                      </span>
-                    )}
+                      <>
+                        {" "}
+                        <span className="ml-2 rounded-sm bg-[var(--color-seal-tint)] px-1.5 py-0.5 text-[0.7rem] font-bold text-[var(--color-seal)]">
+                          {t("kwcag.new22")}
+                        </span>
+                      </>
+                    )}{" "}
                     <span className="ml-2 text-xs text-[var(--color-ink-faint)]">
                       {KWCAG_PRINCIPLE_LABEL[item.principle][locale === "en" ? "en" : "ko"]}
                     </span>
@@ -146,7 +151,7 @@ export async function KwcagMatrixSection({
                     <span className="blind-ph text-[var(--color-ink-faint)]">—</span>
                     <span className="blind-mask">
                       {(() => {
-                        const applicable = row.status === "pass" || row.status === "fail" || row.status === "review";
+                        const applicable = kwcagRateApplicable(row.status);
                         const rate = kwcagRates.get(row.itemId)?.rate;
                         if (!applicable || rate == null) return <span className="text-[var(--color-ink-faint)]">—</span>;
                         return (

@@ -12,15 +12,62 @@ export type RuleLevel = "A" | "AA" | "BP";
 /** 규칙 카탈로그 한 항목 — axe 규칙을 WCAG/KWCAG에 매핑하고 한국어 가이드를 제공 */
 export interface RuleCatalogEntry {
   ruleId: string;
-  /** WCAG 2.2 성공기준 번호 (예: "1.1.1") */
+  /**
+   * WCAG 성공기준 번호 (예: "1.1.1"). 한국어 출력과 KWCAG 축(권고 판별)이 쓰는 기존 매핑이라
+   * WCAG 2.2에서 폐기된 4.1.1도 남아 있다. WCAG 2.2 기준으로 셀 때는 wcag22Criteria()를 쓴다.
+   */
   wcag: string[];
-  /** KWCAG 2.2 검사항목 번호 (예: "5.1.1") */
-  kwcag: string[];
+  /**
+   * WCAG 2.2 기준 매핑을 wcag와 다르게 둘 때만 — 폐기된 4.1.1 대신 실제로 걸리는 2.2 성공기준
+   * (근거: axe 규칙 태그). 없으면 wcag에서 폐기된 기준을 뺀 것이 WCAG 2.2 매핑이다.
+   */
+  wcag22?: string[];
+  /** KWCAG 2.2 검사항목 슬러그 (예: "alternative-text") — 번호 표시는 kwcagItemsOf로 */
+  kwcag: KwcagSlug[];
   level: RuleLevel;
   title: LocalizedText;
   /** 왜 문제인지 + 어떻게 고치는지 (코드 예시 포함 가능, 마크다운) */
   guide: LocalizedText;
 }
+
+/**
+ * KWCAG 항목의 고정 식별자 — 공개 URL(/guide/{slug})이자 저장·전송 키.
+ * 번호(ksNo·serial)와 달리 표준이 개정돼도 바꾸지 않는다. 일련번호 순.
+ */
+export type KwcagSlug =
+  | "alternative-text"
+  | "captions-for-multimedia"
+  | "table-structure"
+  | "meaningful-sequence"
+  | "clear-instructions"
+  | "content-not-relying-on-color-alone"
+  | "no-auto-play"
+  | "text-contrast"
+  | "distinguishable-content"
+  | "keyboard-accessible"
+  | "focus-order-and-visibility"
+  | "target-size"
+  | "character-key-shortcuts"
+  | "adjustable-time-limits"
+  | "pause-stop-hide"
+  | "no-flashing-content"
+  | "skip-repeated-blocks"
+  | "page-frame-and-content-titles"
+  | "meaningful-link-text"
+  | "consistent-reference-locators"
+  | "single-pointer-gestures"
+  | "pointer-cancellation"
+  | "label-in-name"
+  | "motion-actuation"
+  | "language-of-page"
+  | "no-change-of-context-without-request"
+  | "consistent-help"
+  | "error-identification"
+  | "labels-for-inputs"
+  | "accessible-authentication"
+  | "redundant-entry"
+  | "valid-markup"
+  | "aria-accessibility";
 
 export type KwcagPrinciple = "perceivable" | "operable" | "understandable" | "robust";
 
@@ -28,8 +75,12 @@ export type KwcagPrinciple = "perceivable" | "operable" | "understandable" | "ro
 export type AutoCoverage = "full" | "partial" | "none";
 
 export interface KwcagItem {
-  /** 검사항목 번호 (KWCAG 2.2 / KS X OT0003), 예: "5.1.1" */
-  id: string;
+  /** 고정 식별자 (KwcagSlug 참고) */
+  slug: KwcagSlug;
+  /** KS X OT0003:2022 검사항목 번호, 예: "5.4.3" — 표시용. 표준 개정 때 바뀔 수 있다 */
+  ksNo: string;
+  /** 웹 접근성 품질인증 심사 일련번호 1~33 — 표시·정렬용 */
+  serial: number;
   principle: KwcagPrinciple;
   name: LocalizedText;
   /** 대응되는 WCAG 2.2 성공기준 */
@@ -72,6 +123,7 @@ export interface PageSignature {
   navLinks: string[];
   hasSearch: boolean;
   hasSitemap: boolean;
+  /** 상위 문서에 <video>/<audio>나 동영상·오디오 임베드 iframe이 있음 (기준: collectSignature.ts의 MEDIA_EMBED_HOSTS) */
   hasMedia: boolean;
   /** 확인용 수집 자료 — 대체 텍스트·폼 레이블·맥락 확인이 필요한 링크 텍스트 (구버전 스캔엔 없음) */
   review?: {
@@ -166,6 +218,7 @@ export interface ReportMeta {
 /** 점검자 판정 (scan_reviews 행) */
 export interface ScanReview {
   standard: "wcag" | "kwcag";
+  /** wcag는 SC 번호, kwcag는 슬러그 */
   itemId: string;
   outcome: WcagOutcome;
   note: string;
@@ -227,7 +280,20 @@ export interface SampleSummary {
   randomSurfacedNewRules: string[];
   /** 반복 콘텐츠 클러스터 표집 요약 (없거나 구버전 스캔엔 없음) */
   repeatingClusters?: RepeatingCluster[];
+  /** 표본 방법의 구조화 값 — 언어별 문장은 formatSampleMethod로 만든다 (구버전 스캔엔 없음) */
+  methodSpec?: SampleMethodSpec;
 }
+
+/**
+ * 표본 방법의 구조화 값. method(한국어 문장)는 이것으로 만든 것과 같다.
+ * - crawl: 자동 수집(구조 표본 + 무작위 표본), 반복 콘텐츠 묶음은 SampleResult.clusters
+ * - manual: 점검자가 직접 입력한 표본, robots.txt로 뺀 수
+ * - timeout: 수집이 늦어 루트 페이지만 검사(부분 결과)
+ */
+export type SampleMethodSpec =
+  | { kind: "crawl"; structured: number; random: number; clusters?: RepeatingCluster[] }
+  | { kind: "manual"; count: number; robotsSkipped: number }
+  | { kind: "timeout" };
 
 /** 한 종류의 준수율 계산 결과 (자동/수동/통합 공통) */
 export interface ScoreBreakdown {
@@ -316,8 +382,10 @@ export interface SampleResult {
   pages: SampledPage[];
   /** 의존 기술 (루트 문서에서 감지) */
   technologies: string[];
-  /** 표본 선정 방법 설명 */
+  /** 표본 선정 방법 설명 (한국어 — methodSpec으로 만든 문장) */
   sampleMethod: string;
+  /** 표본 방법의 구조화 값 — 언어별 문장은 formatSampleMethod(methodSpec, locale) */
+  methodSpec: SampleMethodSpec;
   source: CrawlResult["source"];
   /** 반복 콘텐츠 클러스터 표집 요약 */
   clusters?: RepeatingCluster[];

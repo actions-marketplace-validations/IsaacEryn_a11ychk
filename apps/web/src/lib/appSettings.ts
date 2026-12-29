@@ -1,21 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-/**
- * 요금제 시행 활성 여부. 기본 false(비활성) — 전원 free 등급으로 동작한다.
- * 관리자가 준비를 마친 뒤 관리자 페이지에서 활성화하면 배정된 요금제가 발효된다.
- */
-export async function getPlansActive(db: SupabaseClient): Promise<boolean> {
-  const { data } = await db.from("app_settings").select("value").eq("key", "plans").maybeSingle();
-  const v = data?.value as { active?: boolean } | undefined;
-  return v?.active === true;
-}
-
-export async function setPlansActive(admin: SupabaseClient, active: boolean): Promise<void> {
-  await admin
-    .from("app_settings")
-    .upsert({ key: "plans", value: { active }, updated_at: new Date().toISOString() }, { onConflict: "key" });
-}
+import { reportBillingReadError } from "@/lib/billing/viewer";
+import type { BillingFlags } from "@/lib/billing/visibility";
 
 /**
  * 서비스 공지 — app_settings key "announcements"에 배열로 보관 (마이그레이션 불필요, 소량 전제).
@@ -58,4 +44,19 @@ export async function saveAnnouncements(admin: SupabaseClient, items: Announceme
   await admin
     .from("app_settings")
     .upsert({ key: "announcements", value: { items }, updated_at: new Date().toISOString() }, { onConflict: "key" });
+}
+
+/**
+ * 결제 공개 범위 플래그(0041이 넣은 key="billing" 행). 행이 없거나 읽지 못하면 모두 닫힘.
+ * 행이 없는 것은 정상(0041 미적용·플래그 미설정)이라 기록하지 않는다. 조회 오류는 화면(요금제·결제)을 깨뜨리지 않고 닫힌 쪽으로
+ * 본다 — 오류 한 번에 가격·결제가 열리는 것보다 잠깐 닫히는 편이 안전하다. 오류는 코드만 기록한다.
+ */
+export async function getBillingFlags(db: SupabaseClient): Promise<BillingFlags> {
+  const { data, error } = await db.from("app_settings").select("value").eq("key", "billing").maybeSingle();
+  if (error) {
+    await reportBillingReadError("flags", error);
+    return { showPrices: false, checkoutOpen: false };
+  }
+  const v = (data?.value ?? {}) as Partial<BillingFlags>;
+  return { showPrices: v.showPrices === true, checkoutOpen: v.checkoutOpen === true };
 }

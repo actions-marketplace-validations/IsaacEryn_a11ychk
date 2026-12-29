@@ -6,9 +6,12 @@
  * 통합할 예정이라 순수 함수로 둔다 — 입력은 정규화된 형태만 받고 DB·인증을
  * 모른다. 카탈로그(getRuleEntry 등)만 쓰므로 브라우저 번들에서도 안전하다.
  */
-import { KWCAG_BY_ID } from "../catalog/kwcag";
+import { kwcagNoLabel, kwcagNoListLabel } from "../catalog/kwcag";
+import { kwcagFromStored } from "../catalog/kwcagLegacy";
+import { kwcagItemsOf } from "../catalog/kwcagSlug";
 import { WCAG_BY_ID } from "../catalog/wcag";
-import { getRuleEntry } from "../catalog/rules";
+import { getRuleEntry, wcag22Criteria } from "../catalog/rules";
+import { localizeDiagnosis } from "../catalog/diagnostics";
 import type { Impact, PageScanResult } from "../types";
 
 const IMPACT_ORDER: Impact[] = ["critical", "serious", "moderate", "minor"];
@@ -115,17 +118,20 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
     .map((g) => ({ ...g, entry: getRuleEntry(g.ruleId, g.tags) }))
     .sort((a, b) => IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact));
 
-  // 수동 실패 항목의 표시 이름 해석 (KWCAG/WCAG 카탈로그, 미등재 시 id 그대로)
-  const failedReviews = failedReviewsIn.map((r) => ({
-    standard: r.standard,
-    itemId: r.itemId,
-    name: (() => {
-      const entry = r.standard === "kwcag" ? KWCAG_BY_ID.get(r.itemId) : WCAG_BY_ID.get(r.itemId);
-      return entry ? pickText(entry.name) : r.itemId;
-    })(),
-    note: r.note,
-    pages: r.pages,
-  }));
+  // 수동 실패 항목의 표시 이름 해석 (KWCAG는 슬러그·옛 번호 모두, 미등재 시 id 그대로).
+  // KWCAG는 공식 번호(ksNo)와 일련번호로 내보낸다 — 저장 키(슬러그·옛 번호)는 밖으로 내지 않는다
+  const failedReviews = failedReviewsIn.map((r) => {
+    const kw = r.standard === "kwcag" ? kwcagFromStored(r.itemId) : undefined;
+    const sc = r.standard === "kwcag" ? undefined : WCAG_BY_ID.get(r.itemId);
+    return {
+      standard: r.standard,
+      itemId: kw ? kw.ksNo : r.itemId,
+      name: kw ? pickText(kw.name) : sc ? pickText(sc.name) : r.itemId,
+      serial: kw ? kw.serial : null,
+      note: r.note,
+      pages: r.pages,
+    };
+  });
 
   const instructions = buildAiFixInstructions(lang);
 
@@ -146,8 +152,9 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
       title: pickText(entry.title),
       impact,
       level: entry.level,
-      wcag: entry.wcag,
-      kwcag: entry.kwcag,
+      // 영어 요청서는 WCAG 2.2 기준(폐기된 4.1.1 제외)으로 적는다. 한국어는 예전 매핑 그대로
+      wcag: lang === "en" ? wcag22Criteria(entry) : entry.wcag,
+      kwcag: kwcagItemsOf(entry.kwcag).map((i) => i.ksNo),
       helpUrl,
       guide: pickText(entry.guide),
       totalNodes: nodes.length,
@@ -155,7 +162,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
         pageUrl: n.pageUrl,
         selector: n.selector,
         html: n.html,
-        failureSummary: n.failureSummary,
+        failureSummary: n.failureSummary ? localizeDiagnosis(n.failureSummary, lang) : null,
       })),
     })),
     failedReviews,
@@ -169,7 +176,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
   lines.push(`- ${L("검사 일시", "Scanned at")}: ${scannedAt}`);
   lines.push(`- ${L("검사 기준", "Standard")}: WCAG 2.2 AA · KWCAG 2.2 / axe-core v${axeVersion} + a11ychk rules`);
   lines.push(
-    `- ${L("현재 준수율", "Current compliance")}: ${complianceRate}% / ${L("위반", "Violations")}: ${groups.length}${L(
+    `- ${L("현재 준수율", "Current pass rate")}: ${complianceRate}% / ${L("위반", "Violations")}: ${groups.length}${L(
       "종의 규칙, 요소 ",
       " rules, ",
     )}${totalViolationNodes}${L("개", " elements")}`,
@@ -183,9 +190,11 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
 
   groups.forEach(({ ruleId, nodes, entry, impact, helpUrl }, i) => {
     lines.push("");
+    const kwItems = kwcagItemsOf(entry.kwcag);
+    const wcagRefs = lang === "en" ? wcag22Criteria(entry) : entry.wcag;
     const refs = [
-      entry.wcag.length > 0 ? `WCAG ${entry.wcag.join(", ")}` : null,
-      entry.kwcag.length > 0 ? `KWCAG ${entry.kwcag.join(", ")}` : null,
+      wcagRefs.length > 0 ? `WCAG ${wcagRefs.join(", ")}` : null,
+      kwItems.length > 0 ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -210,7 +219,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
       lines.push(`  ${n.html.replaceAll("\n", "\n  ")}`);
       lines.push(`  ${fence}`);
       if (n.failureSummary) {
-        lines.push(`  ${L("자동 진단", "Diagnosis")}: ${n.failureSummary.replaceAll("\n", " / ")}`);
+        lines.push(`  ${L("자동 진단", "Diagnosis")}: ${localizeDiagnosis(n.failureSummary, lang).replaceAll("\n", " / ")}`);
       }
     }
     if (nodes.length > maxNodes) {
@@ -226,7 +235,11 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
     lines.push(`## ${L("점검자 확인 실패 항목 (수동 검사)", "Expert-confirmed failures (manual review)")}`);
     for (const r of failedReviews) {
       lines.push("");
-      lines.push(`- **${r.name}** (${r.standard.toUpperCase()} ${r.itemId})`);
+      const ref =
+        r.serial != null
+          ? `KWCAG ${kwcagNoLabel({ serial: r.serial }, lang)} · ${r.itemId}`
+          : `${r.standard.toUpperCase()} ${r.itemId}`;
+      lines.push(`- **${r.name}** (${ref})`);
       if (r.note) lines.push(`  ${L("점검자 메모", "Reviewer note")}: ${r.note}`);
       if (r.pages.length > 0) lines.push(`  ${L("관련 페이지", "Related pages")}: ${r.pages.join(" · ")}`);
     }
@@ -237,7 +250,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
   lines.push("");
   lines.push(`- ${L("수정 후 axe-core 재검사에서 위 규칙의 위반 0건", "Zero violations for the rules above on an axe-core re-scan")}`);
   lines.push(
-    `- ${L("a11ychk.com에서 동일 조건 재검사로 준수율 개선 확인", "Verify the compliance improvement with a same-scope re-scan on a11ychk.com")}`,
+    `- ${L("a11ychk.com에서 동일 조건 재검사로 준수율 개선 확인", "Verify the pass rate improvement with a same-scope re-scan on a11ychk.com")}`,
   );
   lines.push("");
 

@@ -5,11 +5,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { guardedFetch } from "@a11ychk/core";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getEarnedPlan, getVerifiedDomainLimit } from "@/lib/quota";
+import { loadEntitlement } from "@/lib/entitlements";
 import { reevaluateEarnedPlan } from "@/lib/referral/promote";
 import { setupCloudflareTxt } from "@/lib/cloudflare";
 import { scanUrlMatchesHost } from "@/lib/host";
-import { requireUser, revalidateLocalized, type SaveState } from "./shared";
+import { rememberLocale } from "@/lib/profileLocale";
+import { actionLocale, requireUser, revalidateLocalized, type SaveState } from "./shared";
 
 // ─────────────── 도메인 ───────────────
 const HostnameSchema = z
@@ -27,6 +28,8 @@ export async function addDomain(_prev: SaveState, formData: FormData): Promise<S
     .replace(/\/.*$/, "");
   const parsed = HostnameSchema.safeParse(raw);
   if (!parsed.success) return { error: "invalid" };
+  // 사용자 클라이언트 insert는 이 두 컬럼만 허용된다(0037 컬럼 grant) — 소유 확인·정기 검사·공개
+  // 여부는 서버가 검증 뒤 service role로 갱신한다. 여기 컬럼을 늘리면 0037의 grant도 넓힐 것.
   const { error } = await supabase.from("domains").insert({ user_id: user.id, hostname: parsed.data });
   if (error) return { error: error.code === "23505" ? "duplicate" : "failed" };
   revalidateLocalized("/dashboard");
@@ -45,13 +48,27 @@ export async function deleteDomain(formData: FormData): Promise<void> {
  * 도메인 정기 자동 스캔 켜기/끄기.
  * domains에는 UPDATE RLS 정책이 없어 사용자 클라이언트로는 갱신되지 않으므로,
  * 소유자(user_id) 필터를 명시한 admin 클라이언트로 갱신한다(verifyDomain과 동일 패턴).
+ * 켜기는 소유 확인 도메인만 — 크론도 미확인 도메인은 건너뛴다. 끄기는 언제나 허용
+ * (미확인 상태로 켜 둔 예전 도메인을 사용자가 정리할 수 있어야 한다).
  */
 export async function toggleAutoScan(formData: FormData): Promise<void> {
   const { user } = await requireUser();
   const id = z.string().uuid().safeParse(formData.get("id"));
   const enabled = formData.get("enabled") === "true";
   if (!id.success) return;
-  await createAdminClient().from("domains").update({ auto_scan: !enabled }).eq("id", id.data).eq("user_id", user.id);
+  const admin = createAdminClient();
+  if (!enabled) {
+    const { data: domain } = await admin
+      .from("domains")
+      .select("verified")
+      .eq("id", id.data)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!domain?.verified) return;
+  }
+  await admin.from("domains").update({ auto_scan: !enabled }).eq("id", id.data).eq("user_id", user.id);
+  // 회귀 알림은 사용자가 화면에 없을 때 가므로, 정기 검사를 다루는 지금의 언어를 기억한다
+  await rememberLocale(admin, user.id, await actionLocale());
   revalidateLocalized("/dashboard");
 }
 
@@ -61,7 +78,9 @@ export async function toggleNotify(formData: FormData): Promise<void> {
   const id = z.string().uuid().safeParse(formData.get("id"));
   const enabled = formData.get("enabled") === "true";
   if (!id.success) return;
-  await createAdminClient().from("domains").update({ notify: !enabled }).eq("id", id.data).eq("user_id", user.id);
+  const admin = createAdminClient();
+  await admin.from("domains").update({ notify: !enabled }).eq("id", id.data).eq("user_id", user.id);
+  await rememberLocale(admin, user.id, await actionLocale());
   revalidateLocalized("/dashboard");
 }
 
@@ -236,15 +255,8 @@ async function checkVerifyCapacity(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<{ limit: number } | null> {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("scan_limit_override, earned_plan")
-    .eq("id", userId)
-    .single();
-  const limit = getVerifiedDomainLimit(
-    profile?.scan_limit_override,
-    getEarnedPlan((profile as { earned_plan?: unknown } | null)?.earned_plan),
-  );
+  const { limits } = await loadEntitlement(supabase, userId);
+  const limit = limits.verifiedDomains;
   const { count } = await supabase
     .from("domains")
     .select("id", { count: "exact", head: true })

@@ -17,15 +17,15 @@ import { fileURLToPath } from "node:url";
 import { RULE_CATALOG } from "../src/catalog/rules";
 import { WCAG_CRITERIA } from "../src/catalog/wcag";
 import { KWCAG_ITEMS } from "../src/catalog/kwcag";
+import { getCatalogStats, isCustomRule } from "../src/catalog/stats";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 // ── 규칙 → 기준 매핑 집계 ──
-const isCustom = (ruleId: string) => ruleId.startsWith("a11ychk");
 const byWcag = new Map<string, { axe: string[]; custom: string[] }>();
 const byKwcag = new Map<string, { axe: string[]; custom: string[] }>();
 for (const rule of RULE_CATALOG) {
-  const bucket = isCustom(rule.ruleId) ? "custom" : "axe";
+  const bucket = isCustomRule(rule.ruleId) ? "custom" : "axe";
   for (const sc of rule.wcag) {
     const cur = byWcag.get(sc) ?? { axe: [], custom: [] };
     cur[bucket].push(rule.ruleId);
@@ -58,15 +58,17 @@ const wcagRows = WCAG_CRITERIA.map((c) => {
     coverage: total > 0 ? ("automated" as const) : ("manual-only" as const),
   };
 });
-const covered = wcagRows.filter((r) => r.coverage === "automated");
 const pct = (n: number, d: number) => (d === 0 ? 0 : Math.round((n / d) * 1000) / 10);
 
 // ── KWCAG 33항목 분류 (카탈로그의 autoCoverage 명시 필드 사용) ──
 const kwcagRows = KWCAG_ITEMS.map((item) => {
-  const rules = byKwcag.get(item.id) ?? { axe: [], custom: [] };
+  const rules = byKwcag.get(item.slug) ?? { axe: [], custom: [] };
   return {
-    id: item.id,
+    serial: item.serial,
+    ksNo: item.ksNo,
+    slug: item.slug,
     name: item.name.ko,
+    principle: item.principle,
     autoCoverage: item.autoCoverage,
     axeRules: rules.axe.length,
     customRules: rules.custom.length,
@@ -76,16 +78,16 @@ const kwcagByCoverage = { full: 0, partial: 0, none: 0 } as Record<string, numbe
 for (const r of kwcagRows) kwcagByCoverage[r.autoCoverage] = (kwcagByCoverage[r.autoCoverage] ?? 0) + 1;
 
 // ── 산출물 ──
-const totalRules = RULE_CATALOG.length;
-const customRuleCount = RULE_CATALOG.filter((r) => isCustom(r.ruleId)).length;
+// 요약 수치는 웹 문구와 같은 함수에서 — 정의가 한 곳에만 있게
+const stats = getCatalogStats();
 const summary = {
   generatedFrom: "packages/core/src/catalog (RULE_CATALOG, WCAG_CRITERIA, KWCAG_ITEMS)",
-  rules: { total: totalRules, axe: totalRules - customRuleCount, custom: customRuleCount },
+  rules: { total: stats.rules, axe: stats.axeRules, custom: stats.customRules },
   wcag: {
-    totalCriteria: wcagRows.length,
-    automated: covered.length,
-    manualOnly: wcagRows.length - covered.length,
-    automatedPct: pct(covered.length, wcagRows.length),
+    totalCriteria: stats.wcagTotal,
+    automated: stats.wcagAutomated,
+    manualOnly: stats.wcagTotal - stats.wcagAutomated,
+    automatedPct: stats.wcagAutomatedPct,
     byLevel: (["A", "AA"] as const).map((lv) => {
       const rows = wcagRows.filter((r) => r.level === lv);
       const auto = rows.filter((r) => r.coverage === "automated").length;
@@ -146,11 +148,15 @@ for (const r of wcagRows)
 M.push("");
 M.push("## KWCAG 2.2 검사항목별");
 M.push("");
-M.push("| 항목 | 이름 | 자동화 | axe 규칙 | 자체 규칙 |");
-M.push("|---|---|---|---|---|");
+M.push("번호는 웹 접근성 품질인증 심사의 일련번호, KS 번호는 KS X OT0003:2022의 검사항목 번호다.");
+M.push("");
+M.push("| 번호 | KS 번호 | 이름 | 자동화 | axe 규칙 | 자체 규칙 |");
+M.push("|---|---|---|---|---|---|");
 const KW_LABEL: Record<string, string> = { full: "완전 자동", partial: "부분 자동", none: "**수동 전용**" };
 for (const r of kwcagRows)
-  M.push(`| ${r.id} | ${r.name} | ${KW_LABEL[r.autoCoverage]} | ${r.axeRules || "—"} | ${r.customRules || "—"} |`);
+  M.push(
+    `| ${r.serial} | ${r.ksNo} | ${r.name} | ${KW_LABEL[r.autoCoverage]} | ${r.axeRules || "—"} | ${r.customRules || "—"} |`,
+  );
 M.push("");
 fs.writeFileSync(path.join(ROOT, "docs", "coverage.md"), M.join("\n"));
 

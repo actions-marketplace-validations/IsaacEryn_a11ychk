@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { appFetch } from "@/lib/serviceStatus";
 import { deletePreset, savePreset, type ScanPreset, type SaveState } from "@/lib/actions";
@@ -79,11 +80,13 @@ export function ScanForm({
   labels: ScanFormLabels;
 }) {
   const router = useRouter();
+  const locale = useLocale();
   const [url, setUrl] = useState(initialUrl ?? "");
   const [mode, setMode] = useState<"auto" | "manual">("auto");
   const [pagesText, setPagesText] = useState("");
   const [excludeText, setExcludeText] = useState("");
-  const [target, setTarget] = useState<"A" | "AA" | "AAA">("AA");
+  // AAA는 고르지 않는다 — 카탈로그에 AAA 기준이 없어 A+AA로 검사되는데 보고서엔 AAA 목표로 찍혔다
+  const [target, setTarget] = useState<"A" | "AA">("AA");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +175,7 @@ export function ScanForm({
     const o = p.options;
     setUrl(o.url ?? "");
     setMode(o.mode ?? "auto");
-    setTarget(o.conformanceTarget ?? "AA");
+    setTarget(o.conformanceTarget === "A" ? "A" : "AA"); // 예전 프리셋의 AAA는 AA로
     setAutoPagesChoice(o.pageCount ?? null);
     setPagesText(o.manualPages?.join("\n") ?? "");
     setExcludeText(o.excludePatterns?.join("\n") ?? "");
@@ -185,8 +188,10 @@ export function ScanForm({
     setSubmitting(true);
     setError(null);
     try {
-      // appFetch: 5xx·네트워크 실패 시 전역 장애 배너 신호 자동 발사
-      const res = await appFetch("/api/scans", {
+      // appFetch: 5xx·네트워크 실패 시 전역 장애 배너 신호 자동 발사.
+      // ?lang= — 화면 언어를 서버에 알린다(보조기술 조합 기본값·오류 문구). 브라우저 Accept-Language는
+      // 화면 언어와 다를 수 있다(영어 브라우저로 /ko를 보는 경우 등).
+      const res = await appFetch(`/api/scans?lang=${locale}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -494,12 +499,11 @@ export function ScanForm({
             <select
               id="scan-target"
               value={target}
-              onChange={(e) => setTarget(e.target.value as "A" | "AA" | "AAA")}
+              onChange={(e) => setTarget(e.target.value as "A" | "AA")}
               className="rounded border-[1.5px] border-[var(--color-ink)] bg-[var(--color-paper)] px-3 py-2 text-sm"
             >
               <option value="A">WCAG 2.2 A</option>
               <option value="AA">WCAG 2.2 AA</option>
-              <option value="AAA">WCAG 2.2 AAA</option>
             </select>
             <p className="mt-1 text-xs text-[var(--color-ink-faint)]">{labels.targetHint}</p>
           </div>

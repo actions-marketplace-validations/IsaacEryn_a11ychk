@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterStableViolations } from "../src/scanner/runAxe";
+import { filterStableViolations, listDroppedNodes } from "../src/scanner/runAxe";
 import type { AxeRunResults } from "../src/scanner/normalize";
 
 function violation(
@@ -70,5 +70,43 @@ describe("filterStableViolations (2-패스 안정성 필터)", () => {
     const first = results([violation("color-contrast", [["#a"]])]);
     const { violations } = filterStableViolations(first, first);
     expect(violations[0]!).toEqual(first.violations[0]!);
+  });
+});
+
+describe("filterStableViolations — 확정 패스에서 다시 잡지 못한 노드의 유지 판정", () => {
+  it("유지 판정(화면에서 사라짐·같은 요소의 다른 선택자)이 참인 노드는 1차 결과대로 유지한다", () => {
+    const first = results([violation("color-contrast", [["#slide-2"], ["#fade"]])]);
+    const confirm = results([]);
+    const hidden = (_rule: string, target: unknown[]) => JSON.stringify(target) === JSON.stringify(["#slide-2"]);
+    const { violations, demotedRuleIds } = filterStableViolations(first, confirm, hidden);
+    expect(violations.map((v) => v.nodes.map((n) => n.target))).toEqual([[["#slide-2"]]]);
+    expect(demotedRuleIds).toEqual([]);
+  });
+
+  it("판정 함수를 넘기지 않으면 기존처럼 확정된 노드만 남긴다", () => {
+    const first = results([violation("color-contrast", [["#slide-2"]])]);
+    const { violations, demotedRuleIds } = filterStableViolations(first, results([]));
+    expect(violations).toEqual([]);
+    expect(demotedRuleIds).toEqual(["color-contrast"]);
+  });
+});
+
+describe("listDroppedNodes (연구용 — 2-패스에서 빠진 노드)", () => {
+  it("1차에만 있고 최종 결과에 없는 노드를 규칙 id와 함께 돌려준다", () => {
+    const first = [violation("color-contrast", [["#a"], ["#b"]]), violation("image-alt", [["#img"]])];
+    const final = [violation("color-contrast", [["#a"]]), violation("image-alt", [["#img"]])];
+    const dropped = listDroppedNodes(first, final);
+    expect(dropped.map((d) => [d.ruleId, d.node.target])).toEqual([["color-contrast", ["#b"]]]);
+  });
+
+  it("규칙째 강등된 경우 그 규칙의 노드를 모두 돌려준다", () => {
+    const first = [violation("color-contrast", [["#fade"], ["#fade2"]])];
+    const dropped = listDroppedNodes(first, []);
+    expect(dropped).toHaveLength(2);
+  });
+
+  it("빠진 노드가 없으면 빈 배열", () => {
+    const first = [violation("color-contrast", [["#a"]])];
+    expect(listDroppedNodes(first, first)).toEqual([]);
   });
 });

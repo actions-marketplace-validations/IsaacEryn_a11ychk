@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Turnstile, CAPTCHA_ENABLED, resetTurnstile } from "@/components/Turnstile";
 import { appFetch } from "@/lib/serviceStatus";
+import { sanitizePrefillUrl } from "@/lib/prefillUrl";
+import { useAuthHint } from "@/lib/authHint";
 
 /** /api/teaser-scan 응답(서버에서 로컬라이즈·트리밍 완료 — 규칙당 위치 1개만 옴) */
 interface TeaserRule {
@@ -12,7 +14,10 @@ interface TeaserRule {
   title: string;
   impact: "critical" | "serious" | "moderate" | "minor";
   wcag: string[];
+  /** 공식 번호(ksNo) 배열 — 번호 개편 전 화면과의 호환용이라 이 화면은 표기에 쓰지 않는다 */
   kwcag: string[];
+  /** 「검사항목 8·29」 같은 표기. 대응이 없으면 빈 문자열 */
+  kwcagLabel: string;
   guideFirst: string;
   nodeCount: number;
   sample: { selector: string; html: string } | null;
@@ -22,6 +27,8 @@ interface TeaserResult {
   byImpact: Record<TeaserRule["impact"], number>;
   ruleCount: number;
   totalNodes: number;
+  /** 목록·수치에서 뺀 모범 사례 권고 규칙 수. 배포 전 서버의 응답에는 없을 수 있다 */
+  advisoryCount?: number;
   rules: TeaserRule[];
   cached: boolean;
 }
@@ -37,16 +44,28 @@ const IMPACT_COLOR: Record<TeaserRule["impact"], string> = {
 /**
  * 비로그인 맛보기 검사 — URL 1개를 즉석 검사해 같은 자리에서 결과를 보여준다.
  * 결과는 저장되지 않으며(고지), 위반 위치는 규칙당 1개만 표시된다(나머지는 가입 후).
+ *
+ * 비회원 전용이다. 랜딩이 정적 HTML이라 서버는 회원 여부를 모르므로, 첫 페인트는 .auth-out이 가리고
+ * 하이드레이션 뒤에는 로그인 힌트를 보고 아예 그리지 않는다.
  */
-export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
+export function TeaserScanForm() {
   const t = useTranslations("landing.teaser");
   const locale = useLocale() === "en" ? "en" : "ko";
-  // 딥링크 프리필 — 제출은 Turnstile 통과 후 사용자 클릭으로만 (자동 제출 없음)
-  const [url, setUrl] = useState(initialUrl ?? "");
+  const signedIn = useAuthHint();
+  // 딥링크(?url=) 프리필 — 제출은 Turnstile 통과 후 사용자 클릭으로만 (자동 제출 없음)
+  const [url, setUrl] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorCode, setErrorCode] = useState<string>("");
   const [result, setResult] = useState<TeaserResult | null>(null);
+
+  // 정적 페이지라 검색어는 브라우저에서만 읽힌다. 사용자가 이미 입력했으면 덮어쓰지 않는다.
+  // (회원의 딥링크는 프록시가 /scan으로 보내므로 여기까지 오지 않는다)
+  useEffect(() => {
+    const prefill = sanitizePrefillUrl(new URLSearchParams(window.location.search).get("url"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 외부(주소창) 값을 마운트 때 한 번 반영
+    if (prefill) setUrl((cur) => cur || prefill);
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +98,8 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
       }
     }
   }
+
+  if (signedIn) return null;
 
   const errorKeys = ["invalidUrl", "captcha", "ipLimit", "globalCap", "robots", "scanFailed", "unavailable", "network"];
   const errorKey = errorKeys.includes(errorCode) ? errorCode : "scanFailed";
@@ -168,7 +189,7 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
                     <p className="mt-1 text-xs text-[var(--color-ink-faint)]">
                       {t("nodeCount", { count: r.nodeCount })}
                       {r.wcag.length > 0 && ` · WCAG ${r.wcag.join(", ")}`}
-                      {r.kwcag.length > 0 && ` · KWCAG ${r.kwcag.join(", ")}`}
+                      {r.kwcagLabel && ` · KWCAG ${r.kwcagLabel}`}
                     </p>
                     {r.sample && (
                       <div className="mt-2 text-xs">
@@ -191,6 +212,11 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
                   </li>
                 ))}
               </ul>
+            )}
+            {(result.advisoryCount ?? 0) > 0 && (
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-ink-soft)]">
+                {t("advisoryNote", { count: result.advisoryCount ?? 0 })}
+              </p>
             )}
 
             {/* 가입 유도 — 잠긴 기능 안내 */}

@@ -1,18 +1,21 @@
 import "server-only";
-import type { KwcagMatrixRow } from "@a11ychk/core/catalog";
+import { kwcagRateApplicable, type KwcagMatrixRow } from "@a11ychk/core/catalog";
 import type { ReviewValue } from "./ReviewCell";
 import type { KwcagPageRate } from "./kwcagPageRate";
 
 /**
- * 인증 준비 요약 — 국내 품질인증의 전문가 심사 합격선(33개 검사항목 평균 준수율
- * 95% 이상, 85~95%는 2차 심사 구간)에 대응하는 근사 지표.
+ * 인증 준비 요약 — 평가 항목의 페이지 준수율 평균과 그 구간(95% 이상, 85~95%, 85% 미만).
+ * 「웹 접근성 품질인증기관 표준심사 지침」(2024. 12.)의 전문가 심사 합격 기준은
+ * 「33개의 검사 항목 모두 준수율 95% 이상」이고, 평균 준수율은 2차 심사 대상 기준
+ * (전체 검사 항목 평균 준수율 85% 이상~95% 미만)에만 쓰인다.
  * 평가 근거가 있는 항목(자동 판정 pass/fail/review 또는 점검자 판정)만 평균에
- * 넣고, 근거 없는 항목 수를 함께 노출한다. 인증에는 사용자 심사(과업 성공률)
- * 축이 별도로 있으므로 표시 시 반드시 근사·부분 지표임을 안내할 것.
+ * 넣고, 근거 없는 항목 수를 함께 노출한다. 자동 검사와 점검자 판정으로 낸 값이라
+ * 심사 결과가 아니고, 인증에는 사용자 심사(과업 성공률)가 따로 있으므로 표시할 때
+ * 이 점을 반드시 안내할 것.
  */
 export type CertBand = "pass" | "second" | "below";
 
-/** 인증 합격선(항목 평균 준수율 %) — 대시보드 추이 목표선과 공유하는 단일 기준 */
+/** 준수율 기준값(%) — 평균 구간과 95% 미만 항목 목록, 대시보드 추이 목표선이 함께 쓴다 */
 export const CERT_TARGET_RATE = 95;
 
 export interface CertReadiness {
@@ -41,12 +44,15 @@ function itemRate(
         // 과거 데이터에 검증 전 pages가 남아 있을 수 있어 0 미만은 클램프
         return Math.max(0, Math.round(((donePageCount - review.pages.length) / donePageCount) * 1000) / 10);
       }
-      if (pageRate?.rate != null) return pageRate.rate;
-      return 0; // 범위 미기입 전면 실패 판정 — 보수적으로 0%
+      // 페이지 범위 없이 "위반"만 기입한 판정 — 자동 검사가 위반 페이지를 찾았으면 그 비율을 쓰고,
+      // 아니면 보수적으로 0%. 예전에는 자동 측정치로 무조건 폴백해, 자동 규칙이 없는 수동 항목
+      // (위반 페이지 0 → 100%)에서 점검자의 "위반" 판정이 "통과"와 같은 100%로 계산됐다.
+      if (pageRate?.rate != null && pageRate.violatedPages > 0) return pageRate.rate;
+      return 0;
     }
     // cannotTell 등 — 자동 측정치가 있으면 사용
   }
-  if ((row.status === "pass" || row.status === "fail" || row.status === "review") && pageRate?.rate != null) {
+  if (kwcagRateApplicable(row.status) && pageRate?.rate != null) {
     return pageRate.rate;
   }
   return null; // manual·not-applicable이고 판정도 없음 — 평가 근거 없음

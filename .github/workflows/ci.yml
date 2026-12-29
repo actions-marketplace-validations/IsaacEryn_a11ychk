@@ -32,7 +32,12 @@ jobs:
           git diff --exit-code docs/coverage.md docs/coverage.json \
             || { echo '::error::규칙 카탈로그가 바뀌었다 — npm run coverage -w @a11ychk/core 로 문서를 재생성해 커밋할 것'; exit 1; }
       - run: npm run lint
+      # 확장은 0.5.0부터 Supabase 공개값을 번들에 넣어야 빌드된다. CI 빌드는 검증 전용이라
+      # (산출물을 게시하지 않음) 웹 빌드와 같은 자리표시자를 쓴다. 게시용 빌드는 로컬 .env.local 값.
       - run: npm run build -w @a11ychk/extension
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       # 웹 프로덕션 빌드 검증 — typecheck가 못 잡는 빌드 단계 오류(RSC 경계 등) 포착
       - run: npm run build
         env:
@@ -51,11 +56,31 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
           NEXT_PUBLIC_SITE_URL: https://www.a11ychk.com
+          # 숨긴 관리자 경로가 오타 URL과 같은 404인지도 보려고 자리표시자 슬러그로 띄운다
+          ADMIN_PATH_SLUG: console-x7k2
+        # 서버 출력을 파일로 받아 test:routes가 끝에 읽는다 — 상태코드는 맞는데 서버가 오류를 남기는 경우를 잡는다
         run: |
-          npx next start -p 3210 &
+          npx next start -p 3210 > /tmp/next.log 2>&1 &
           echo $! > /tmp/next.pid
-          npm run test:routes
+          rc=0
+          ROUTES_SERVER_LOG=/tmp/next.log npm run test:routes || rc=$?
           kill "$(cat /tmp/next.pid)"
+          cat /tmp/next.log
+          exit $rc
+
+  # 검사 서버(Vercel)가 쓰는 크로미엄으로 실제 페이지를 검사한다. 이 빌드는 --single-process로 떠서
+  # 일반 크로미엄에는 없는 방식으로 멈춘다. 리눅스 x64 실행 파일이라 개발용 맥에서는 돌지 않는다.
+  serverless-chromium:
+    name: serverless chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:chromium -w web
 
   # MCP 서버 스모크 — 브라우저 없이 도는 검사. 클라이언트 라이브러리 없이 stdio로
   # JSON-RPC를 직접 주고받고, stdout 전 줄을 JSON.parse로 강제해 로그 오염을 잡는다.

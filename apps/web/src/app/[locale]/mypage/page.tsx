@@ -3,33 +3,25 @@ import { redirect } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  DOMAIN_VERIFY_LIMITS,
-  EXT_DAILY_LIMITS,
-  PLANS,
-  PLAN_RANK,
-  checkQuota,
-  getEarnedPlan,
-  getExtDailyLimit,
-  getPlan,
-  getResets,
-  getSampleSize,
-  resolveLimits,
-  type PlanId,
-} from "@/lib/quota";
-import { getPlansActive } from "@/lib/appSettings";
+import { PLAN_RANK, TIERS, checkQuota, getEarnedPlan, type PlanId } from "@/lib/quota";
+import { isSubscriptionEntitled, loadEntitlement } from "@/lib/entitlements";
+import { entitlementLivemodes, rowLivemode } from "@/lib/billing/config";
+import { hasBillingRecord, loadLiveSubscriptions, nextChargeAt as nextChargeOf } from "@/lib/billing/manageData";
 import { ensureReferralCode } from "@/lib/referral/code";
 import { REFERRAL_VALID_CAP, REFERRAL_VALID_GOAL } from "@/lib/referral/constants";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NicknameForm } from "./NicknameForm";
 import { PreferredStandardForm } from "./PreferredStandardForm";
 import { MissionCard, type ReferralRow } from "./ReferralCard";
+import { DeleteAccountSection } from "./DeleteAccountSection";
+import { accountDeleteConfirmPhrase } from "@/lib/accountDelete";
 import { automatedComplianceRate, type ScanSummary } from "@a11ychk/core/catalog";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "mypage" });
-  return { title: t("title") };
+  // robots.txt로도 막지만, 막히기 전에 알려진 주소가 색인되지 않게 페이지에서도 거부한다
+  return { title: t("title"), robots: { index: false } };
 }
 
 export default async function MyPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -46,7 +38,7 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
   if (!user) redirect(`/${locale}/login`);
 
   const [{ data: profile }, { data: scans }, prefRow] = await Promise.all([
-    supabase.from("profiles").select("nickname, scan_limit_override, earned_plan, referral_daily_bonus").eq("id", user.id).single(),
+    supabase.from("profiles").select("nickname, earned_plan, referral_daily_bonus").eq("id", user.id).single(),
     supabase
       .from("scans")
       .select("id, root_url, status, created_at, summary, title:report_meta->>title")
@@ -66,18 +58,33 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
     | "kwcag"
     | null;
   const mpAdmin = createAdminClient();
-  // 달성 등급·피초대 보너스 (migration 0024 — 컬럼 부재 시 undefined → 기본 동작)
+  // 초대 등급·피초대 보너스 — 미션 진행·"초대 가입 혜택" 표시용 (한도 계산은 loadEntitlement가 반영)
   const earned = getEarnedPlan((profile as { earned_plan?: unknown } | null)?.earned_plan);
   const rawBonus = (profile as { referral_daily_bonus?: unknown } | null)?.referral_daily_bonus;
   const dailyBonus = typeof rawBonus === "number" ? rawBonus : 0;
 
-  const plansActive = await getPlansActive(mpAdmin);
-  const quota = await checkQuota(
-    mpAdmin,
-    user.id,
-    resolveLimits(profile?.scan_limit_override, plansActive, earned, dailyBonus),
-    getResets(profile?.scan_limit_override),
-  );
+  const ent = await loadEntitlement(mpAdmin, user.id);
+  const quota = await checkQuota(mpAdmin, user.id, ent.limits, ent.resets);
+
+  // ── 결제 — 등급 카드의 구독 줄과 "결제 관리" 링크(토스·해외 결제 구독·기관 계약 행이 있을 때).
+  //    권한 계산과 같은 livemode 범위, 사용자 세션(RLS — 자기 행). 조회 실패는 마이페이지를 막지 않는다.
+  const billingLivemodes = entitlementLivemodes();
+  const liveBilling = await loadLiveSubscriptions(supabase, user.id, billingLivemodes).catch(() => []);
+  const hasBilling = liveBilling.length > 0 || (await hasBillingRecord(supabase, user.id, billingLivemodes).catch(() => false));
+  // 표시 근거가 구독이면 그 근거가 된 진행 중 구독(토스·해외 결제) 1건 — 권한 계산과 같은 판정으로 고른다
+  const subscriptionLine =
+    ent.source === "subscription"
+      ? (liveBilling.find((s) => (s.provider === "toss" || s.provider === "mor") && s.plan_code === ent.tier && isSubscriptionEntitled(s)) ?? null)
+      : null;
+  // 지금 모드가 만드는 행이 아니면(결제 꺼짐·test 모드의 실결제 행) 이 서버가 결제하지 않는다 — 다음 결제일 대신 기간 끝
+  const subscriptionManaged = subscriptionLine !== null && subscriptionLine.livemode === rowLivemode();
+  // 보여 줄 다음 결제일 — 토스는 기간 끝 하루 전, 해외 결제는 기간 끝. 지났으면 오늘(결제 관리 화면과 같은 함수). 요청마다 렌더된다
+  const nextChargeAt = subscriptionLine ? nextChargeOf(subscriptionLine) : null;
+  // 구독 줄의 날짜 — 해외 결제(Polar)의 기간은 UTC로 정해져 KST로 적으면 하루 어긋날 수 있다. UTC 날짜에 (UTC)를 붙인다
+  const lineDate = (iso: string) =>
+    subscriptionLine?.provider === "mor"
+      ? t("tier.utcDate", { date: format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" }) })
+      : format.dateTime(new Date(iso), { dateStyle: "medium" });
 
   // ── 초대 현황 — referrals는 service role 전용(RLS 정책 0)이라 서버에서 admin으로 조회.
   //    코드가 없으면 여기서 lazy 생성. 0024 미적용 환경은 null/빈 목록으로 조용히 비활성.
@@ -100,20 +107,24 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.a11ychk.com";
 
   // ── 등급 표시 + 미션 진행 상태 ──
-  // 유효 등급 = 배정 등급과 달성 등급 중 서열이 높은 쪽. 프로 미만이면 미션 안내를 노출한다.
-  const assignedPlan = getPlan(profile?.scan_limit_override);
-  const assignedRank = PLAN_RANK[assignedPlan];
-  const earnedRank = earned ? PLAN_RANK[earned] : 0;
-  const displayTier: PlanId = earned && earnedRank >= assignedRank ? earned : assignedPlan;
-  const showMissions = Math.max(assignedRank, earnedRank) < PLAN_RANK.pro;
+  // 유효 등급 = 근거(초대·관리자 배정·구독·기관 계약) 중 서열이 가장 높은 쪽. 프로 미만이면 미션 안내를 노출한다.
+  const displayTier: PlanId = ent.tier;
+  const showMissions = PLAN_RANK[ent.tier] < PLAN_RANK.pro;
 
   // 확장도구 한도·페이지 제한(검사당 기본, 미확인 도메인 기준) — 사용량 카드 표시용
-  const extLimit = getExtDailyLimit(profile?.scan_limit_override, earned);
-  const pageLimit = getSampleSize({ override: profile?.scan_limit_override, verified: false, plansActive, earned });
+  const extLimit = ent.limits.extDaily;
+  const pageLimit = ent.limits.sampleUnverified;
 
   // 미션 보상 요약 — 각 등급 달성 시 받는 한도
-  const plus1Reward = { ...PLANS.plus1, ext: EXT_DAILY_LIMITS.plus1 };
-  const plus2Reward = { ...PLANS.plus2, ext: EXT_DAILY_LIMITS.plus2, verify: DOMAIN_VERIFY_LIMITS.plus2 };
+  const plus1Reward = { daily: TIERS.plus1.daily, weekly: TIERS.plus1.weekly, monthly: TIERS.plus1.monthly, ext: TIERS.plus1.extDaily };
+  const plus2Reward = {
+    daily: TIERS.plus2.daily,
+    weekly: TIERS.plus2.weekly,
+    monthly: TIERS.plus2.monthly,
+    sampleSize: TIERS.plus2.sampleUnverified,
+    ext: TIERS.plus2.extDaily,
+    verify: TIERS.plus2.verifiedDomains,
+  };
 
   // 미션2 하위 단계 — 도메인 소유확인·보고서 공개 (0024 미적용 시 빈 목록 → 미완)
   const { data: myDomains } = await mpAdmin
@@ -155,7 +166,35 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
             {dailyBonus > 0 && (
               <span className="text-xs font-semibold text-[var(--color-seal)]">{t("tier.invitedBonus")}</span>
             )}
+            {ent.source === "contract" && ent.until && (
+              <span className="text-xs font-semibold text-[var(--color-ink-soft)]">
+                {t("tier.contractUntil", { date: format.dateTime(new Date(ent.until), { dateStyle: "medium" }) })}
+              </span>
+            )}
+            {subscriptionLine && (
+              <span className="text-xs font-semibold text-[var(--color-ink-soft)]">
+                {subscriptionLine.status === "past_due"
+                  ? subscriptionManaged
+                    ? t("tier.subscriptionPastDue")
+                    : t("tier.subscriptionFailed")
+                  : subscriptionLine.cancel_at_period_end
+                    ? t("tier.subscriptionEnding", { date: lineDate(subscriptionLine.current_period_end) })
+                    : subscriptionManaged && nextChargeAt
+                      ? t("tier.subscriptionNext", {
+                          // 다음 결제일 = 토스는 기간 끝 하루 전(결제 확인 화면·안내 메일과 같은 날짜), 해외 결제는 기간 끝. 지났으면 오늘
+                          date: lineDate(nextChargeAt),
+                        })
+                      : t("tier.subscriptionUntil", { date: lineDate(subscriptionLine.current_period_end) })}
+              </span>
+            )}
           </div>
+          {hasBilling && (
+            <p className="mt-3 text-sm">
+              <Link href="/mypage/billing" className="font-semibold text-[var(--color-seal)] underline underline-offset-2">
+                {t("tier.manageBilling")}
+              </Link>
+            </p>
+          )}
           <p className="mt-4 text-sm font-semibold text-[var(--color-ink-soft)]">{t("tier.scanUsageLabel")}</p>
           <dl className="mt-2 space-y-2">
             {(["daily", "weekly", "monthly"] as const).map((key) => (
@@ -177,6 +216,19 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
           </dl>
         </section>
       </div>
+
+      {/* 외부 연동 키 — 관리 화면은 /mypage/integrations */}
+      <section aria-labelledby="integrations-heading" className="doc-card mt-6 p-6">
+        <h2 id="integrations-heading" className="font-display text-xl font-bold">
+          {t("integrations.title")}
+        </h2>
+        <p className="mt-2 text-sm text-[var(--color-ink-soft)]">{t("integrations.cardBody")}</p>
+        <p className="mt-3 text-sm">
+          <Link href="/mypage/integrations" className="font-semibold text-[var(--color-seal)] underline underline-offset-2">
+            {t("integrations.manageLink")}
+          </Link>
+        </p>
+      </section>
 
       {/* 등급 올리기 — 미션 진행 + 초대 (프로 등급 미만에게만 노출) */}
       {showMissions && (
@@ -256,6 +308,9 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
           </div>
         )}
       </section>
+
+      {/* 회원 탈퇴 — 개인정보처리방침 7항 */}
+      <DeleteAccountSection phrase={accountDeleteConfirmPhrase(user.email)} />
     </div>
   );
 }

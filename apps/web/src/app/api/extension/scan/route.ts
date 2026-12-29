@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AXE_VERSION, aggregateScan, assertHttpUrl, categorizePage, type PageScanResult } from "@a11ychk/core";
+import {
+  AXE_VERSION,
+  aggregateScan,
+  assertHttpUrl,
+  categorizePage,
+  siteLevelOptions,
+  toStoredKwcagKey,
+  type PageScanResult,
+} from "@a11ychk/core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireExtensionUser } from "@/lib/apiAuth";
 import { markReferralValidOnFirstScan } from "@/lib/referral/validate";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
-import { consumeExtUsage, getEarnedPlan, getExtDailyLimit } from "@/lib/quota";
+import { consumeExtUsage } from "@/lib/quota";
+import { loadEntitlement } from "@/lib/entitlements";
 import { reaggregate } from "@/lib/scan/runScan";
+import { parseExtensionSignature } from "@/lib/scan/extensionSignature";
+import { logAppError } from "@/lib/logs";
 
 // via 컬럼(migration 0009) 존재 여부 — 모듈 스코프 캐시로 요청당 프로브 쿼리 제거
 let viaColumnCache: boolean | null = null;
@@ -40,13 +51,19 @@ const PageSchema = z.object({
 });
 const ReviewSchema = z.object({
   standard: z.enum(["wcag", "kwcag"]),
-  itemId: z.string().min(1).max(20),
+  itemId: z.string().min(1).max(64),
   outcome: z.enum(["passed", "failed", "cannotTell", "notPresent", "notChecked"]),
   note: z.string().max(2000).default(""),
   pages: z.array(z.string().max(2000)).max(50).optional(),
 });
 const BodySchema = z.object({
   page: PageSchema,
+  /**
+   * 확장이 상위 문서에서 모은 페이지 시그니처(0.6.2 이하는 보내지 않는다). 모양은 parseExtensionSignature가 따로 검증한다 —
+   * 틀린 시그니처는 버리고 '해당 없음' 판단만 보류할 뿐, 검사 결과 저장을 거절하지 않는다.
+   * 없으면(이전 확장) 미디어 유무를 모르므로 1.2.x를 '해당 없음'으로 세지 않는다.
+   */
+  signature: z.unknown().optional(),
   manual: z.array(z.string().max(20)).max(60).optional(),
   /** 확장에서 기입한 전문가 판정 → scan_reviews에 반영 */
   reviews: z.array(ReviewSchema).max(60).optional(),
@@ -67,7 +84,7 @@ export async function POST(request: Request) {
   // 1) 인증 + 계정 상태 (공통 헬퍼)
   const auth = await requireExtensionUser(request);
   if (auth instanceof NextResponse) return auth;
-  const { admin, user, profile } = auth;
+  const { admin, user } = auth;
 
   // 2) 입력 검증
   let body: unknown;
@@ -89,8 +106,8 @@ export async function POST(request: Request) {
   // 3) 확장 한도 — 웹 검사 한도와 분리된 확장 전용 한도.
   //    저장이 서버 자원을 소비하는 지점이므로 여기서 원자적으로 소비한다
   //    (클라이언트가 별도 소비 호출을 생략해도 한도를 우회할 수 없음).
-  const extLimit = getExtDailyLimit(profile.scan_limit_override, getEarnedPlan(profile.earned_plan));
-  const usage = await consumeExtUsage(admin, user.id, extLimit);
+  const { limits } = await loadEntitlement(admin, user.id);
+  const usage = await consumeExtUsage(admin, user.id, limits.extDaily);
   if (usage.error) {
     return apiError(locale, "usageFailed", 500);
   }
@@ -99,12 +116,23 @@ export async function POST(request: Request) {
   }
 
   const page = parsed.data.page as PageScanResult;
+  const signature = parseExtensionSignature(parsed.data.signature, page.url);
   const counts: Record<string, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
   for (const v of page.violations) counts[v.impact] = (counts[v.impact] ?? 0) + v.nodes.length;
   const nowIso = new Date().toISOString();
 
   // via 컬럼(migration 0009) 미적용 환경에서도 저장이 깨지지 않도록 조건부 사용
   const viaField = (await hasViaColumn(admin)) ? { via: "extension" } : {};
+
+  // 시그니처는 별도 best-effort 저장(0005 미적용이면 컬럼이 없어 실패 → 무시) — runScan.persistPageResult와 같은 방식.
+  // 재집계(reaggregate)가 이 값으로 '해당 없음'을 다시 계산하므로 반드시 재집계 전에 쓴다.
+  const saveSignature = async (pageRowId: string) => {
+    await admin
+      .from("scan_pages")
+      .update({ signature })
+      .eq("id", pageRowId)
+      .then(undefined, () => undefined);
+  };
 
   const findingRowsFor = (pageRowId: string) =>
     page.violations.flatMap((v) =>
@@ -204,6 +232,8 @@ export async function POST(request: Request) {
     }
     if (!pageRowId) return apiError(locale, "saveFailed", 500);
     if (page.violations.length > 0) await admin.from("findings").insert(findingRowsFor(pageRowId));
+    // 같은 URL을 교체할 때는 시그니처가 없어도 null로 덮어 이전 검사의 값이 남지 않게 한다
+    if (existing || signature) await saveSignature(pageRowId);
 
     await saveReviews(admin, target.id, parsed.data.reviews);
     // 보고서 요약 재집계 (확장 페이지 + 판정 포함)
@@ -214,21 +244,31 @@ export async function POST(request: Request) {
   }
 
   // 4-b) 기존 보고서 없음 — 단일 페이지 보고서 생성 (확장 검사는 이미 완료 상태)
-  const summary = aggregateScan([page], AXE_VERSION);
-  const { data: scan, error: scanErr } = await admin
+  // 확장 화면·웹 맛보기 검사와 같은 옵션 — 시그니처가 없으면 '해당 없음' 판단 보류
+  const summary = aggregateScan([page], AXE_VERSION, siteLevelOptions(signature ? [signature] : [], 1));
+  const scanRow = {
+    user_id: user.id,
+    root_url: url.toString(),
+    status: "done",
+    page_limit: 1,
+    summary,
+    created_at: nowIso,
+    started_at: nowIso,
+    finished_at: nowIso,
+  };
+  // 확장 보고서 표식(0040) — 웹 검사 한도에서 제외된다
+  let { data: scan, error: scanErr } = await admin
     .from("scans")
-    .insert({
-      user_id: user.id,
-      root_url: url.toString(),
-      status: "done",
-      page_limit: 1,
-      summary,
-      created_at: nowIso,
-      started_at: nowIso,
-      finished_at: nowIso,
-    })
+    .insert({ ...scanRow, source: "extension" })
     .select("id")
     .single();
+  // 0040 미적용 환경 — source check 위반(23514)이면 표식 없이 저장하고 흔적을 남긴다
+  if (scanErr?.code === "23514") {
+    await logAppError(admin, "scans.source 'extension' rejected (0040 not applied) — saved as user", {
+      path: "api/extension/scan",
+    });
+    ({ data: scan, error: scanErr } = await admin.from("scans").insert(scanRow).select("id").single());
+  }
   if (scanErr || !scan) return apiError(locale, "saveFailed", 500);
 
   const { data: pageRow } = await admin
@@ -251,6 +291,7 @@ export async function POST(request: Request) {
   if (pageRow && page.violations.length > 0) {
     await admin.from("findings").insert(findingRowsFor(pageRow.id));
   }
+  if (pageRow && signature) await saveSignature(pageRow.id);
 
   await saveReviews(admin, scan.id, parsed.data.reviews);
   // 판정이 있으면 summary.scores 갱신을 위해 재집계
@@ -302,15 +343,29 @@ async function saveReviews(
   reviews?: z.infer<typeof ReviewSchema>[],
 ): Promise<void> {
   if (!reviews || reviews.length === 0) return;
-  const rows = reviews.map((r) => ({
-    scan_id: scanId,
-    standard: r.standard,
-    item_id: r.itemId,
-    outcome: r.outcome,
-    note: r.note,
-    pages: r.pages && r.pages.length > 0 ? r.pages : null,
-    updated_at: new Date().toISOString(),
-  }));
+  const converted = reviews.flatMap((r) => {
+    // KWCAG 항목은 슬러그로 저장한다. 0.5.0 이하 확장은 옛 a11ychk 번호(예: 5.4.3)를 보내므로 여기서 바꾼다 —
+    // 숫자는 옛 번호로만 풀어야 한다(공식 번호로 풀면 옛 5.4.3 콘텐츠 간의 구분이 명도 대비가 된다)
+    const itemId = r.standard === "kwcag" ? toStoredKwcagKey(r.itemId) : r.itemId;
+    if (!itemId) return [];
+    return [
+      {
+        scan_id: scanId,
+        standard: r.standard,
+        item_id: itemId,
+        outcome: r.outcome,
+        note: r.note,
+        pages: r.pages && r.pages.length > 0 ? r.pages : null,
+        updated_at: new Date().toISOString(),
+      },
+    ];
+  });
+  // 옛 번호 키와 슬러그 키가 함께 오면 바꾼 뒤 같은 항목이 둘이 된다. 한 upsert에 같은 (standard, item_id)가
+  // 두 번 들어가면 Postgres가 "cannot affect row a second time"으로 묶음 전체를 거부하므로 뒤에 온 값만 남긴다
+  const byKey = new Map<string, (typeof converted)[number]>();
+  for (const row of converted) byKey.set(`${row.standard}:${row.item_id}`, row);
+  const rows = [...byKey.values()];
+  if (rows.length === 0) return;
   const { error } = await admin.from("scan_reviews").upsert(rows, { onConflict: "scan_id,standard,item_id" });
   if (error && /pages/.test(error.message)) {
     // pages 컬럼 미적용(0010 전) — 컬럼 없이 재시도

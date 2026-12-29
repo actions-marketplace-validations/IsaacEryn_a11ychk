@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Link } from "@/i18n/navigation";
 import { CERT_TARGET_RATE } from "@/app/[locale]/scans/[id]/report/certReadiness";
 import { createClient } from "@/lib/supabase/server";
@@ -7,16 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedUser } from "@/lib/supabase/user";
 import { reclaimStaleScans } from "@/lib/scan/reclaimStale";
 import { foldHost } from "@/lib/host";
-import {
-  checkQuota,
-  getEarnedPlan,
-  getExtDailyLimit,
-  getResets,
-  getSampleSize,
-  getVerifiedDomainLimit,
-  resolveLimits,
-} from "@/lib/quota";
-import { getPlansActive } from "@/lib/appSettings";
+import { rememberLocale } from "@/lib/profileLocale";
+import { checkQuota } from "@/lib/quota";
+import { loadEntitlement } from "@/lib/entitlements";
 import { toggleAutoScan, toggleNotify } from "@/lib/actions";
 import { AddDomainForm, DeleteDomainButton } from "./DomainForms";
 import { RerunScanButton } from "@/app/[locale]/scans/[id]/report/RescanButtons";
@@ -33,7 +27,8 @@ import { deriveDashboard, loadItemChanges, type TrendRow } from "./loadDashboard
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "dashboard" });
-  return { title: t("title") };
+  // robots.txt로도 막지만, 막히기 전에 알려진 주소가 색인되지 않게 페이지에서도 거부한다
+  return { title: t("title"), robots: { index: false } };
 }
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -51,9 +46,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   // 좀비 검사 자가 치유 — 제한 시간을 넘긴 running/queued 검사를 failed로 정리해
   // "검사 중" 칩이 영원히 남거나 새 검사가 차단되는 것을 막는다.
   await reclaimStaleScans(createAdminClient(), { userId: user.id });
+  // 회귀 알림 메일 언어 — 정기 검사를 켠 사용자는 대시보드를 거치므로(로그인 방식과 무관) 여기서
+  // 보고 있는 언어를 기억한다. 응답 뒤에 처리하고, 값이 같으면 쓰지 않는다(profileLocale).
+  after(() => rememberLocale(createAdminClient(), user.id, locale));
 
   const [{ data: profile }, { data: domains }, { data: scans }, { data: trendRows }] = await Promise.all([
-    supabase.from("profiles").select("nickname, scan_limit_override, earned_plan, referral_daily_bonus").eq("id", user.id).single(),
+    supabase.from("profiles").select("nickname").eq("id", user.id).single(),
     supabase.from("domains").select("*").eq("user_id", user.id).order("created_at"),
     supabase.from("scans").select("id, root_url, status, created_at, summary, title:report_meta->>title").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
     // 추이용 — summary 전체 대신 점수만 뽑아 가볍게 (최근 완료 검사 60건)
@@ -66,13 +64,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       .limit(60),
   ]);
 
-  // 달성 등급·피초대 보너스 (migration 0024 — 컬럼 부재 시 undefined → 기본 동작)
-  const earned = getEarnedPlan((profile as { earned_plan?: unknown } | null)?.earned_plan);
-  const rawBonus = (profile as { referral_daily_bonus?: unknown } | null)?.referral_daily_bonus;
-  const dailyBonus = typeof rawBonus === "number" ? rawBonus : 0;
-
-  // 등급별 소유 확인 도메인 수 한도 (배정·달성 등급 중 높은 쪽 즉시 적용)
-  const verifyLimit = getVerifiedDomainLimit(profile?.scan_limit_override, earned);
+  const admin = createAdminClient();
+  const ent = await loadEntitlement(admin, user.id);
+  // 소유 확인 도메인 수 한도 (배정·달성 등급 중 높은 쪽 즉시 적용)
+  const verifyLimit = ent.limits.verifiedDomains;
   const verifiedCount = (domains ?? []).filter((d) => d.verified).length;
   const atVerifyLimit = verifiedCount >= verifyLimit;
 
@@ -83,21 +78,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   // KWCAG 항목별 변화 — 호스트별 최신 2개 검사의 kwcagMatrix diff (마이그레이션 불요)
   const itemChangesByHost = await loadItemChanges(supabase, latestTwoByHost, locale);
 
+  // 실제로 돌고 있는 정기 검사만 — 크론은 소유 확인 도메인만 검사한다
   const autoScanHosts = new Set(
-    (domains ?? []).filter((d) => d.auto_scan).map((d) => foldHost((d.hostname as string).toLowerCase())),
+    (domains ?? [])
+      .filter((d) => d.auto_scan && d.verified)
+      .map((d) => foldHost((d.hostname as string).toLowerCase())),
   );
 
-  const admin = createAdminClient();
-  const plansActive = await getPlansActive(admin);
-  const quota = await checkQuota(
-    admin,
-    user.id,
-    resolveLimits(profile?.scan_limit_override, plansActive, earned, dailyBonus),
-    getResets(profile?.scan_limit_override),
-  );
+  const quota = await checkQuota(admin, user.id, ent.limits, ent.resets);
   // 확장도구 한도·페이지 제한(검사당 기본, 미확인 도메인 기준) — 마이페이지와 동일 표시
-  const extLimit = getExtDailyLimit(profile?.scan_limit_override, earned);
-  const pageLimit = getSampleSize({ override: profile?.scan_limit_override, verified: false, plansActive, earned });
+  const extLimit = ent.limits.extDaily;
+  const pageLimit = ent.limits.sampleUnverified;
 
   // 진행 중 검사 — 최근 8건 조회를 재사용 (추가 쿼리 없음)
   const activeScan = (scans ?? []).find((s) => s.status === "queued" || s.status === "running");
@@ -286,24 +277,43 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                         {t("domains.unverified")}
                       </span>
                     )}
-                    {d.auto_scan && (
+                    {d.auto_scan && d.verified && (
                       <span className="rounded-full bg-[var(--color-seal-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-seal)]">
                         {t("domains.autoScanOn")}
                       </span>
                     )}
+                    {/* 미확인 상태로 켜 둔 예전 도메인 — 크론이 건너뛰므로 멈춰 있음을 알린다 */}
+                    {d.auto_scan && !d.verified && (
+                      <a
+                        href={`#verify-${d.id}`}
+                        className="rounded-full border-[1.5px] border-[var(--color-line)] bg-[var(--color-paper-warm)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-ink-soft)] underline-offset-4 hover:underline"
+                      >
+                        {t("domains.autoScanPaused")}
+                      </a>
+                    )}
                   </div>
                   {/* 모바일에선 전체 폭 행 → 삭제가 ml-auto로 우측 끝에 분리(오탭 방지) */}
                   <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
-                    <form action={toggleAutoScan}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <input type="hidden" name="enabled" value={String(d.auto_scan)} />
-                      <button
-                        type="submit"
-                        className="rounded border-[1.5px] border-[var(--color-line)] px-3 py-1.5 text-sm font-semibold text-[var(--color-ink-soft)] hover:border-[var(--color-seal)] hover:text-[var(--color-seal)]"
+                    {/* 켜기는 소유 확인 도메인만(서버 액션도 거부). 끄기는 항상 가능 */}
+                    {d.verified || d.auto_scan ? (
+                      <form action={toggleAutoScan}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <input type="hidden" name="enabled" value={String(d.auto_scan)} />
+                        <button
+                          type="submit"
+                          className="rounded border-[1.5px] border-[var(--color-line)] px-3 py-1.5 text-sm font-semibold text-[var(--color-ink-soft)] hover:border-[var(--color-seal)] hover:text-[var(--color-seal)]"
+                        >
+                          {d.auto_scan ? t("domains.autoScanDisable") : t("domains.autoScanEnable")}
+                        </button>
+                      </form>
+                    ) : (
+                      <a
+                        href={`#verify-${d.id}`}
+                        className="text-sm text-[var(--color-ink-soft)] underline underline-offset-4 hover:text-[var(--color-seal)]"
                       >
-                        {d.auto_scan ? t("domains.autoScanDisable") : t("domains.autoScanEnable")}
-                      </button>
-                    </form>
+                        {t("domains.autoScanNeedsVerify")}
+                      </a>
+                    )}
                     {d.auto_scan && (
                       <form action={toggleNotify}>
                         <input type="hidden" name="id" value={d.id} />
@@ -382,7 +392,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   </div>
                 )}
                 {!d.verified && (
-                  <div className="mt-3 border-t border-dashed border-[var(--color-line)] pt-3 text-sm text-[var(--color-ink-soft)]">
+                  <div
+                    id={`verify-${d.id}`}
+                    className="mt-3 border-t border-dashed border-[var(--color-line)] pt-3 text-sm text-[var(--color-ink-soft)]"
+                  >
                     <p className="font-semibold">{t("domains.verifyTitle")}</p>
                     <p className="mt-1">{t("domains.verifyIntro")}</p>
                     {/* 초보자 안내: 3가지 중 하나만 하면 됨을 강조 */}

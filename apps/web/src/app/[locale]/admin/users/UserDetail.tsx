@@ -1,15 +1,20 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { setUserLimits, toggleBlockUser } from "@/lib/actions";
 import {
-  EXT_DAILY_LIMITS,
   MAX_PAGES_PER_SCAN,
-  PLANS,
+  TIERS,
   ASSIGNABLE_PLAN_IDS,
   getCustomLimits,
   getCustomPages,
+  getCustomInt,
   getPlan,
   getEarnedPlan,
-  resolveLimits, getOverrideUntil, isOverrideExpired } from "@/lib/quota";
+  getOverrideUntil,
+  isOverrideExpired,
+} from "@/lib/quota";
+import { resolveEntitlement, type SubscriptionGrantRow } from "@/lib/entitlements";
+import { CONTRACT_PLAN_IDS } from "@/lib/billing/contract";
+import { ContractCreateForm } from "../billing/ContractCreateForm";
 import { QuotaResetForm } from "../QuotaResetForm";
 import { UserLimitsForm } from "../UserLimitsForm";
 import { SendEmailForm } from "./SendEmailForm";
@@ -34,12 +39,13 @@ export async function UserDetail({
   u,
   email,
   extUsedToday,
-  plansActive,
+  subscriptions,
 }: {
   u: UserProfileRow;
   email: string | null;
   extUsedToday: number;
-  plansActive: boolean;
+  /** 권한 근거 후보 구독(진행 중인 행) */
+  subscriptions: SubscriptionGrantRow[];
 }) {
   const t = await getTranslations("admin");
   const tDash = await getTranslations("dashboard");
@@ -47,11 +53,9 @@ export async function UserDetail({
 
   const plan = getPlan(u.scan_limit_override);
   const earned = getEarnedPlan(u.earned_plan);
-  const rawBonus = u.referral_daily_bonus;
-  const limits = resolveLimits(u.scan_limit_override, plansActive, earned, typeof rawBonus === "number" ? rawBonus : 0);
+  const ent = resolveEntitlement(u, subscriptions);
   // 관리자 개별 지정 확장 한도 — 없으면 undefined(등급 기본 사용)
-  const rawExt = (u.scan_limit_override as Record<string, unknown> | null)?.extDaily;
-  const extOverride = typeof rawExt === "number" && Number.isInteger(rawExt) && rawExt >= 0 ? rawExt : undefined;
+  const extOverride = getCustomInt(u.scan_limit_override, "extDaily");
 
   return (
     <div className="mt-4">
@@ -84,7 +88,19 @@ export async function UserDetail({
         <div className="flex gap-2">
           <dt className="font-semibold">{t("users.colExt")}</dt>
           <dd className="tabular-nums">
-            {extUsedToday} / {extOverride ?? EXT_DAILY_LIMITS[plan]}
+            {extUsedToday} / {ent.limits.extDaily}
+          </dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="font-semibold">{t("users.grantsLabel")}</dt>
+          <dd>
+            {ent.grants
+              .map((g) => {
+                const tier = g.source === "earned" ? t(`users.earned.${g.tier}`) : t(`users.plans.${g.tier}`);
+                const until = g.until ? ` ~${format.dateTime(new Date(g.until), { dateStyle: "short" })}` : "";
+                return `${t(`users.grantSource.${g.source}`)} ${tier}${until}`;
+              })
+              .join(" · ")}
           </dd>
         </div>
       </dl>
@@ -99,14 +115,14 @@ export async function UserDetail({
         customExtDaily={extOverride}
         customUntil={getOverrideUntil(u.scan_limit_override)?.slice(0, 10)}
         untilExpired={isOverrideExpired(u.scan_limit_override)}
-        extDailyDefault={EXT_DAILY_LIMITS[plan]}
-        effective={limits}
+        extDailyDefault={TIERS[plan].extDaily}
+        effective={ent.limits}
         maxPages={MAX_PAGES_PER_SCAN}
         planOptions={ASSIGNABLE_PLAN_IDS.map((p) => ({
           id: p,
           label: t(`users.plans.${p}`),
-          limits: PLANS[p],
-          sampleSize: PLANS[p].sampleSize,
+          limits: TIERS[p],
+          sampleSize: TIERS[p].sampleUnverified,
         }))}
         labels={{
           plan: t("users.planLabel"),
@@ -123,6 +139,12 @@ export async function UserDetail({
           customHint: t("users.customHint"),
           effective: t("users.effective"),
         }}
+      />
+
+      {/* 기관 계약 등록 — 견적·입금·세금계산서는 화면 밖에서 처리한 뒤 기간제 등급을 준다 */}
+      <ContractCreateForm
+        userId={u.id}
+        planOptions={CONTRACT_PLAN_IDS.map((p) => ({ id: p, label: t(`users.plans.${p}`) }))}
       />
 
       {/* 초기화 · 차단 */}
